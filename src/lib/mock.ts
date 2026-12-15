@@ -81,7 +81,7 @@ function toToday(state: MockState): TodayResponse {
   else if (lastSignalSecAgo !== null && lastSignalSecAgo > SIGNAL_LOST_SEC) status = "SIGNAL_LOST";
   else if (lastPassed < 0) status = "BEFORE";
 
-  const today = route.reduce((sum, { code }) => sum + (state.passes[code] ? pointsFor(code) : 0), 0);
+  const today = Object.keys(state.passes).reduce((sum, code) => sum + pointsFor(code), 0);
   const clock: Clock = { date: TODAY, minute, mode: state.clock.mode ?? "DEMO", running: state.clock.running, speed: state.clock.speed };
   return {
     clock,
