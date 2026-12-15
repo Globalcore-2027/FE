@@ -7,7 +7,8 @@ import { ForwardIcon } from "@/components/common/Icons";
 import RouteMap from "@/components/parent/RouteMap";
 import SubHeader from "@/components/parent/SubHeader";
 import { useToday } from "@/lib/hooks";
-import { ROUTE_OPTIONS, routeStore } from "@/lib/route";
+import { ROUTE_OPTIONS, routeMinutes, routeStore } from "@/lib/route";
+import { canEditRoute, saveRoute } from "@/lib/saveRoute";
 import { useStore } from "@/lib/useStore";
 
 export default function RoutePage() {
@@ -17,11 +18,17 @@ export default function RoutePage() {
   const [picked, setPicked] = useState<string | null>(null);
   const current = ROUTE_OPTIONS.find((r) => r.id === (picked ?? saved.option)) ?? ROUTE_OPTIONS[0];
   const isSaved = current.id === saved.option;
-  const onTheWay = today !== null && !["BEFORE", "ARRIVED"].includes(today.trip.status);
+  const onTheWay = today !== null && !canEditRoute(today.trip.status);
+  const codesOf = (id: string, codes: string[]) => (id === saved.option ? saved.codes : codes);
+  const [error, setError] = useState<string | null>(null);
 
-  function save() {
+  async function save() {
     // 같은 길을 다시 고르면 고쳐 둔 거점을 지우지 않는다
-    if (!isSaved) routeStore.set({ option: current.id, codes: current.codes });
+    const failed = isSaved ? null : await saveRoute({ option: current.id, codes: current.codes });
+    if (failed) {
+      setError(failed);
+      return;
+    }
     router.push("/parent/route/edit");
   }
 
@@ -46,14 +53,19 @@ export default function RoutePage() {
               <strong>{r.name}</strong>
               <small>{r.note}</small>
             </span>
-            <b>{r.minutes}분</b>
+            <b>{routeMinutes(codesOf(r.id, r.codes))}분</b>
           </label>
         ))}
       </fieldset>
+      {error && (
+        <p className="p-notice" role="alert">
+          {error}
+        </p>
+      )}
       {onTheWay ? (
         <p className="p-notice">아이가 걷는 중이에요. 길은 도착한 뒤에 바꿀 수 있어요.</p>
       ) : (
-        <button type="button" className="p-button" onClick={save}>
+        <button type="button" className="p-button" onClick={() => void save()} disabled={!today}>
           {isSaved ? "지나갈 거점 고치기" : "이 길로 정하기"}
         </button>
       )}

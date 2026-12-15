@@ -29,15 +29,14 @@ export const MAX_SPOTS = 6;
 export interface RouteOption {
   id: string;
   name: string;
-  minutes: number;
   note: string;
   codes: string[];
 }
 
 /** 추천 길. 시연 동네의 예시 값이다 */
 export const ROUTE_OPTIONS: RouteOption[] = [
-  { id: "main", name: "큰길로 가는 길", minutes: 25, note: "횡단보도 2곳 · CCTV 5곳 · 안심 편의점 1곳", codes: ["school", "carpet", "store", "park", "home"] },
-  { id: "park", name: "돌봄센터 쪽으로 가는 길", minutes: 22, note: "횡단보도 1곳 · CCTV 2곳", codes: ["school", "center", "home"] },
+  { id: "main", name: "큰길로 가는 길", note: "횡단보도 2곳 · CCTV 5곳 · 안심 편의점 1곳", codes: ["school", "carpet", "store", "park", "home"] },
+  { id: "park", name: "돌봄센터 쪽으로 가는 길", note: "횡단보도 1곳 · CCTV 2곳", codes: ["school", "center", "home"] },
 ];
 
 export const routeStore = createStore("saferoute-route", { option: "main", codes: ROUTE_OPTIONS[0].codes });
@@ -48,6 +47,11 @@ export const spotsOf = (codes: string[]) => codes.map(find).filter((s): s is Spo
 /** 1학년 걸음으로 1분에 40m쯤 걷는다고 본다 */
 const CHILD_M_PER_MIN = 40;
 export const walkMinutes = (from: LatLng, to: LatLng) => Math.max(1, Math.ceil(distanceM(from, to) / CHILD_M_PER_MIN));
+
+export function routeMinutes(codes: string[]) {
+  const path = spotsOf(codes);
+  return path.slice(1).reduce((sum, s, i) => sum + walkMinutes(path[i], s), 0);
+}
 
 export const removeSpot = (codes: string[], code: string) => (code === START || code === GOAL || codes.length <= MIN_SPOTS ? codes : codes.filter((c) => c !== code));
 

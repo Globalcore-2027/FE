@@ -5,6 +5,7 @@ import { useState } from "react";
 import { CloseIcon, PlusIcon } from "@/components/common/Icons";
 import SubHeader from "@/components/parent/SubHeader";
 import { GOAL, insertSpot, MAX_SPOTS, MIN_SPOTS, removeSpot, routeStore, SPOTS, spotsOf, START } from "@/lib/route";
+import { saveRoute } from "@/lib/saveRoute";
 import { useStore } from "@/lib/useStore";
 
 const HOW = { INSTALLED: "NFC와 GPS로 확인", FAMILY: "우리 가족 거점 · GPS로만 확인" };
@@ -12,11 +13,20 @@ const HOW = { INSTALLED: "NFC와 GPS로 확인", FAMILY: "우리 가족 거점 �
 export default function RouteEditPage() {
   const router = useRouter();
   const saved = useStore(routeStore);
-  const [draft, setDraft] = useState<string[] | null>(null);
+  // 고치기 시작할 때의 길 이름도 같이 들고 있어야 다른 창에서 길을 바꿔도 섞이지 않는다
+  const [draft, setDraft] = useState<{ option: string; codes: string[] } | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
-  const codes = draft ?? saved.codes;
+  const { option, codes } = draft ?? saved;
+  const change = (next: string[]) => setDraft({ option, codes: next });
   const rest = SPOTS.filter((s) => !codes.includes(s.code));
   const isFull = codes.length >= MAX_SPOTS;
+
+  async function save() {
+    const failed = await saveRoute({ option, codes });
+    if (failed) setError(failed);
+    else router.push("/parent");
+  }
 
   return (
     <main className="p-page is-sub">
@@ -31,7 +41,7 @@ export default function RouteEditPage() {
             {s.code === START && <em>출발</em>}
             {s.code === GOAL && <em>도착</em>}
             {s.code !== START && s.code !== GOAL && (
-              <button type="button" className="p-icon-button" aria-label={`${s.name} 빼기`} disabled={codes.length <= MIN_SPOTS} onClick={() => setDraft(removeSpot(codes, s.code))}>
+              <button type="button" className="p-icon-button" aria-label={`${s.name} 빼기`} disabled={codes.length <= MIN_SPOTS} onClick={() => change(removeSpot(codes, s.code))}>
                 <CloseIcon />
               </button>
             )}
@@ -51,7 +61,7 @@ export default function RouteEditPage() {
                   <button
                     type="button"
                     onClick={() => {
-                      setDraft(insertSpot(codes, s.code));
+                      change(insertSpot(codes, s.code));
                       setAdding(false);
                     }}
                   >
@@ -69,13 +79,15 @@ export default function RouteEditPage() {
         <br />
         아이 지도도 이 순서로 바뀌어요.
       </p>
+      {error && (
+        <p className="p-notice" role="alert">
+          {error}
+        </p>
+      )}
       <button
         type="button"
         className="p-button is-bottom"
-        onClick={() => {
-          routeStore.set({ codes });
-          router.push("/parent");
-        }}
+        onClick={() => void save()}
       >
         저장
       </button>
