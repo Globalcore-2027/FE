@@ -36,6 +36,12 @@ describe("describeToday", () => {
     expect(copy.message[0]).toBe("안심지킴이 편의점을");
   });
 
+  it("늦으면서 신호도 끊겼으면 둘 다 알린다", () => {
+    const late = today("LATE", 908, 1);
+    late.trip.lastSignalSecAgo = 40;
+    expect(describeToday(late)).toMatchObject({ tone: "late", label: "신호도 끊겼어요" });
+  });
+
   it("신호가 끊기면 늦었다고 단정하지 않는다", () => {
     expect(describeToday(today("SIGNAL_LOST", 892, 1))).toMatchObject({ tone: "lost", chip: "확인 불가" });
   });
