@@ -27,7 +27,7 @@ export default function HelpPage() {
         </a>
         <Link className="kid-button is-tall" href="/kid">
           <img src="/kid/spot/safe-store.svg" alt="" />
-          안심 편의점으로 가기
+          지도에서 편의점 찾기
         </Link>
         <a className="kid-button is-plain" href="tel:112">
           <PhoneIcon />
