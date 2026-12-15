@@ -107,6 +107,9 @@ export default function WalkProvider({ children }: { children: ReactNode }) {
   return (
     <WalkContext value={{ today, loadError, apply, isWalking: activeSource !== null, walkError, start, sim: isSim ? { paused, failed: simFailed, toggle, reset } : null }}>
       {children}
+      <p className="visually-hidden" role="status">
+        {arrived ? "도착했어! 오늘 모험 끝" : ""}
+      </p>
       {passed && today && <PassCelebration result={passed} character={today.child.character} onClose={() => setPassed(null)} />}
     </WalkContext>
   );
