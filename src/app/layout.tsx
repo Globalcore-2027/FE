@@ -1,30 +1,31 @@
 import type { Metadata, Viewport } from "next";
+import { Jua } from "next/font/google";
 import "./globals.css";
-import TopBar from "@/components/TopBar";
+
+const jua = Jua({ weight: "400", subsets: ["latin"], variable: "--font-jua", preload: false });
 
 export const metadata: Metadata = {
   title: "세이프 루트",
-  description: "아이는 도장 찍는 놀이로 걷고, 부모는 평소와 다를 때만 카톡을 받아요",
+  description: "아이는 모험 지도를 따라 걷고, 부모는 어디까지 갔는지 알 수 있어요",
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#f8f5ec",
+  themeColor: "#edf8f4",
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ko">
+    <html lang="ko" className={jua.variable}>
       <head>
-        <link rel="stylesheet" href="https://hangeul.pstatic.net/hangeul_static/css/nanum-square-round.css" />
         <link
           rel="stylesheet"
           href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
         />
       </head>
       <body>
-        <TopBar />
         {children}
       </body>
     </html>
