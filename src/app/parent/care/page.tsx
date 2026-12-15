@@ -3,10 +3,12 @@
 import { useState } from "react";
 import { CheckIcon } from "@/components/common/Icons";
 import SubHeader from "@/components/parent/SubHeader";
-import { findCenters, type CareFilter } from "@/lib/care";
+import { findCenters, formatDistance, type CareFilter } from "@/lib/care";
 import { formatDate, formatTime } from "@/lib/format";
 import { useToday } from "@/lib/hooks";
+import { DISTRICT, GOAL, SPOTS, START } from "@/lib/route";
 import { addDays, careGap, scheduleStore } from "@/lib/schedule";
+import { useCenters } from "@/lib/useCenters";
 import { useStore } from "@/lib/useStore";
 
 const FILTERS: [keyof CareFilter, string][] = [
@@ -14,6 +16,10 @@ const FILTERS: [keyof CareFilter, string][] = [
   ["free", "무료"],
   ["near", "1km 안"],
 ];
+
+const PLACES = { school: SPOTS.find((s) => s.code === START)!, home: SPOTS.find((s) => s.code === GOAL)! };
+/** 처음에는 가까운 곳부터 이만큼만 보여 준다 */
+const FIRST = 5;
 
 function duration(minutes: number) {
   const h = Math.floor(minutes / 60);
@@ -24,12 +30,15 @@ function duration(minutes: number) {
 export default function CarePage() {
   const { today } = useToday();
   const { changes } = useStore(scheduleStore);
+  const loaded = useCenters(DISTRICT);
+  const [showAll, setShowAll] = useState(false);
   const [filter, setFilter] = useState<CareFilter>({ dropIn: false, free: false, near: false });
   if (!today) return <main className="p-page is-tab" />;
 
   const date = addDays(today.clock.date, 1);
   const gap = careGap(date, changes);
-  const centers = gap ? findCenters(gap, today.child.grade, filter) : [];
+  const centers = gap && loaded ? findCenters(loaded.centers, gap, PLACES, filter) : [];
+  const shown = showAll ? centers : centers.slice(0, FIRST);
 
   return (
     <main className="p-page is-tab">
@@ -60,28 +69,41 @@ export default function CarePage() {
           </div>
           <section>
             <h2 className="p-section" aria-live="polite">
-              갈 수 있는 곳 {centers.length}
+              {loaded ? `갈 수 있는 곳 ${centers.length}` : "가까운 곳을 찾고 있어요"}
             </h2>
-            {centers.length === 0 && <p className="p-desc">조건에 맞는 곳이 없어요. 조건을 하나 빼 보세요.</p>}
+            {loaded && centers.length === 0 && <p className="p-desc">조건에 맞는 곳이 없어요. 조건을 하나 빼 보세요.</p>}
             <ul className="p-centers">
-              {centers.map((c) => (
+              {shown.map((c) => (
                 <li key={c.id}>
                   <strong>{c.name}</strong>
                   <small>
-                    {c.place} · {formatTime(c.open)} ~ {formatTime(c.close)}
+                    {c.from}에서 {formatDistance(c.distanceM)} · {formatTime(c.open)} ~ {formatTime(c.close)}
                   </small>
                   <em>
-                    {c.dropIn === "YES" ? "하루 이용 가능" : "하루 이용 문의"} · {c.feeNote}
+                    {c.dropInSeats ? `일시돌봄 정원 ${c.dropInSeats}명` : "하루 이용 문의"} · {c.feeNote}
+                    {c.coversAll && " · 비는 시간 모두 가능"}
                   </em>
+                  {c.address && (
+                    <a href={`https://map.kakao.com/link/search/${encodeURIComponent(c.name)}`} target="_blank" rel="noreferrer">
+                      카카오맵에서 전화번호 보기
+                    </a>
+                  )}
                 </li>
               ))}
             </ul>
+            {centers.length > shown.length && (
+              <button type="button" className="p-more" onClick={() => setShowAll(true)}>
+                {centers.length - shown.length}곳 더 보기
+              </button>
+            )}
           </section>
-          <p className="p-desc">
-            시연을 위한 예시 기관이에요.
-            <br />
-            실제로는 남은 자리를 전화로 확인해야 해요.
-          </p>
+          {loaded && (
+            <p className="p-desc">
+              {loaded.isSample ? "지금은 예시 기관이에요." : `서울 열린데이터광장의 ${DISTRICT} 자료예요.`}
+              <br />
+              정원은 남은 자리가 아니니 가기 전에 전화해 주세요.
+            </p>
+          )}
         </>
       )}
     </main>

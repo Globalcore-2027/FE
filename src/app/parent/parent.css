@@ -694,6 +694,27 @@
     }
   }
 
+  .p-centers a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 44px;
+    margin-block-end: -12px;
+    color: var(--gray-600);
+    font: var(--text-sub);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .p-more {
+    inline-size: 100%;
+    min-block-size: 49px;
+    margin-block-start: 12px;
+    border-radius: var(--radius-card);
+    background: var(--white);
+    color: var(--gray-700);
+    font: var(--text-list);
+  }
+
   /* ---------- 마이 ---------- */
   .p-form {
     padding-block: 4px;

@@ -21,6 +21,9 @@ export const SPOTS: Spot[] = [
   { code: "home", name: "집", kind: "HOME", type: "INSTALLED", lat: 37.606, lng: 127.0158 },
 ];
 
+/** 예시 동네가 있는 자치구. 돌봄기관을 찾을 때 쓴다 */
+export const DISTRICT = "성북구";
+
 export const START = "school";
 export const GOAL = "home";
 export const MIN_SPOTS = 3;
