@@ -40,10 +40,23 @@ export default function KidPage() {
       </div>
       <SimControls />
       <div className="adventure__bar">
-        {isWalking ? (
+        {isWalking && walkError === "DENIED" ? (
+          <>
+            <p role="alert">
+              어른에게 위치를
+              <br />
+              켜 달라고 해 줘
+            </p>
+            <button type="button" className="kid-button" onClick={() => void start()}>
+              켰어!
+            </button>
+          </>
+        ) : isWalking ? (
           <>
             <div>
-              <p>{walkError ? "도장으로 모험하자!" : `발자국 ${done}/${spots.length}`}</p>
+              <p>
+                발자국 {done}/{spots.length}
+              </p>
               <Stamps done={done} total={spots.length} />
             </div>
             <Link className="kid-button is-coral" href="/kid/help">
