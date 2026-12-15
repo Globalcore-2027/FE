@@ -3,11 +3,13 @@
  * 상태를 localStorage에 두어 같은 브라우저의 아이 창과 보호자 창이 같은 하루를 본다.
  */
 import { GOAL, routeStore, spotsOf, walkMinutes } from "./route";
+import { scheduleStore, schoolDay } from "./schedule";
+import { settingsStore } from "./settings";
 import type { Character, Clock, ClockPatch, Minute, PassMethod, PassRequest, PassResult, TodayResponse, TripSpot, TripStatus } from "./types";
 
 const KEY = "saferoute-mock";
-const DISMISSAL: Minute = 14 * 60 + 40;
-const ALERT_AFTER = 10;
+const TODAY = "2026-12-15";
+const dismissalToday = (): Minute => schoolDay(TODAY)?.minute ?? 14 * 60 + 40;
 const SIGNAL_LOST_SEC = 15;
 const PAST_POINTS = 100;
 
@@ -22,7 +24,7 @@ interface MockState {
 }
 
 const initial = (): MockState => ({
-  clock: { mode: "DEMO", base: DISMISSAL, startedAt: 0, running: false, speed: 0.5 },
+  clock: { mode: "DEMO", base: dismissalToday(), startedAt: 0, running: false, speed: 0.5 },
   passes: {},
   lastSignal: null,
   character: "DEER",
@@ -54,6 +56,7 @@ const pointsFor = (code: string) => (code === GOAL ? 20 : 10);
 
 function toToday(state: MockState): TodayResponse {
   const route = spotsOf(routeStore.get().codes);
+  const settings = settingsStore.get();
   const minute = nowMinute(state);
   const lastPassed = route.findLastIndex((s) => state.passes[s.code]);
   const arrived = lastPassed === route.length - 1;
@@ -68,8 +71,8 @@ function toToday(state: MockState): TodayResponse {
 
   const next = arrived ? null : route[lastPassed + 1];
   const last = route[lastPassed];
-  const expectedAt = next && (last ? state.passes[last.code].at + walkMinutes(last, next) : DISMISSAL + TO_GATE_MIN);
-  const expected = next && expectedAt !== null ? { spot: next.code, minute: expectedAt, alertAt: expectedAt + ALERT_AFTER } : null;
+  const expectedAt = next && (last ? state.passes[last.code].at + walkMinutes(last, next) : dismissalToday() + TO_GATE_MIN);
+  const expected = next && expectedAt !== null ? { spot: next.code, minute: expectedAt, alertAt: expectedAt + settings.alertAfterMin } : null;
 
   const lastSignalSecAgo = state.lastSignal === null ? null : Math.floor((Date.now() - state.lastSignal) / 1000);
   let status: TripStatus = "WALKING";
@@ -79,14 +82,14 @@ function toToday(state: MockState): TodayResponse {
   else if (lastPassed < 0) status = "BEFORE";
 
   const today = route.reduce((sum, { code }) => sum + (state.passes[code] ? pointsFor(code) : 0), 0);
-  const clock: Clock = { date: "2026-12-15", minute, mode: state.clock.mode ?? "DEMO", running: state.clock.running, speed: state.clock.speed };
+  const clock: Clock = { date: TODAY, minute, mode: state.clock.mode ?? "DEMO", running: state.clock.running, speed: state.clock.speed };
   return {
     clock,
     child: { name: "서준", grade: 1, character: state.character },
-    dismissal: { minute: DISMISSAL, source: "NEIS" },
+    dismissal: { minute: dismissalToday(), source: scheduleStore.get().changes[TODAY] ? "NOTICE" : "NEIS" },
     trip: { status, spots, expected, lastSignalSecAgo },
     points: { today, total: PAST_POINTS + today },
-    promise: { text: "주말에 도서관 가기", goal: 200 },
+    promise: settings.promiseText ? { text: settings.promiseText, goal: settings.promiseGoal } : null,
   };
 }
 
