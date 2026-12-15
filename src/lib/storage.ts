@@ -23,9 +23,15 @@ export function createStore<T extends object>(key: string, initial: T) {
     return cached;
   }
 
-  function set(patch: Partial<T>) {
-    localStorage.setItem(key, JSON.stringify({ ...get(), ...patch }));
+  /** 저장하지 못하면 false. 화면은 바꾸지 않고 그대로 둔다 */
+  function set(patch: Partial<T>): boolean {
+    try {
+      localStorage.setItem(key, JSON.stringify({ ...get(), ...patch }));
+    } catch {
+      return false;
+    }
     listeners.forEach((l) => l());
+    return true;
   }
 
   function subscribe(listener: () => void) {
