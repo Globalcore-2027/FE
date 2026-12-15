@@ -13,6 +13,8 @@ export interface TodayCopy {
   lastPass: string | null;
 }
 
+const SIGNAL_LOST_SEC = 15;
+
 /** 오늘 상태를 보호자가 읽을 문장으로 바꾼다 */
 export function describeToday({ clock, child, dismissal, trip }: TodayResponse): TodayCopy {
   const name = josa(child.name, "이", "");
@@ -36,7 +38,7 @@ export function describeToday({ clock, child, dismissal, trip }: TodayResponse):
       return {
         tone: "late",
         title: `${name}가 평소보다 늦어요`,
-        label: "다음 거점",
+        label: (trip.lastSignalSecAgo ?? 0) > SIGNAL_LOST_SEC ? "신호도 끊겼어요" : "다음 거점",
         message: [josa(spot!.name, "을", "를"), "아직 안 지났어요"],
         chip: `${clock.minute - trip.expected!.minute}분 늦음`,
         lastPass,
