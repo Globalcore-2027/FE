@@ -14,7 +14,7 @@ export interface SeoulRow {
   SEMSTR_BEGIN_TIME: string;
   SEMSTR_END_TIME: string;
   RNTFEE_FREE_AT: string;
-  UPDT_DT: string;
+  UPDT_DT?: string;
   DE_RNTFEE_FREE_AT?: string;
   DE_SELF_ALOTM?: number;
   /** 일시돌봄 정원. 키움센터에만 있다 */
@@ -55,6 +55,6 @@ export function toCenter(row: SeoulRow): CareCenter | null {
     feeNote: free ? "무료" : fee > 0 ? `하루 ${fee.toLocaleString("ko-KR")}원` : "이용료 문의",
     dropIn: once > 0 ? "YES" : "ASK",
     dropInSeats: once > 0 ? once : null,
-    updated: row.UPDT_DT.slice(0, 10),
+    updated: row.UPDT_DT?.slice(0, 10) ?? "",
   };
 }
