@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { insertSpot, MAX_SPOTS, removeSpot, ROUTE_OPTIONS, spotsOf, walkMinutes } from "./route";
+import { insertSpot, MAX_SPOTS, removeSpot, ROUTE_OPTIONS, routeMinutes, spotsOf, walkMinutes } from "./route";
 
 const main = ROUTE_OPTIONS[0].codes;
 
@@ -24,5 +24,7 @@ describe("route", () => {
   it("거점 사이 걷는 시간은 거리로 정한다", () => {
     const spots = spotsOf(main);
     expect(spots.slice(1).map((s, i) => walkMinutes(spots[i], s))).toEqual([6, 7, 5, 7]);
+    expect(routeMinutes(main)).toBe(25);
+    expect(routeMinutes(insertSpot(main, "center"))).toBeGreaterThan(25);
   });
 });
