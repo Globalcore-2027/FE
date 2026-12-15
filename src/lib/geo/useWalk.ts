@@ -48,15 +48,19 @@ export function useWalk({ source, spots, signalMs = 30_000, onPass }: Options) {
       },
       (e) => setError(e),
     );
-
-    const signal = () => void api.postSignal().catch(() => {});
-    signal();
-    const id = setInterval(signal, signalMs);
     return () => {
       stop();
       queue.stop();
-      clearInterval(id);
     };
+  }, [source]);
+
+  // 간격이 바뀌어도 보내지 못한 통과 기록이 지워지지 않게 따로 둔다
+  useEffect(() => {
+    if (!source) return;
+    const signal = () => void api.postSignal().catch(() => {});
+    signal();
+    const id = setInterval(signal, signalMs);
+    return () => clearInterval(id);
   }, [source, signalMs]);
 
   return { error };
