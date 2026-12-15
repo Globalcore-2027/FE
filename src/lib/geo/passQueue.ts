@@ -10,6 +10,7 @@ export function createPassQueue(
 ) {
   const waiting: PassRequest[] = [];
   let sending = false;
+  let stopped = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   async function flush() {
@@ -18,8 +19,11 @@ export function createPassQueue(
     clearTimeout(timer);
     while (waiting.length > 0) {
       try {
-        onDone(await send(waiting[0]));
+        const result = await send(waiting[0]);
+        if (stopped) return;
+        onDone(result);
       } catch (e) {
+        if (stopped) return;
         if (canRetry(e)) {
           timer = setTimeout(flush, RETRY_MS);
           break;
@@ -36,6 +40,7 @@ export function createPassQueue(
       void flush();
     },
     stop() {
+      stopped = true;
       clearTimeout(timer);
       waiting.length = 0;
     },
