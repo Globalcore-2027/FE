@@ -12,13 +12,13 @@ interface Options {
   /** null이면 걷기를 시작하지 않은 상태 */
   source: PositionSource | null;
   spots: TripSpot[];
-  /** 켜져 있음 신호를 보내는 간격(ms) */
+  /** 켜져 있음 신호를 보내는 간격(ms). 신호가 끊겼다고 보는 15초보다 충분히 짧아야 한다 */
   signalMs?: number;
   onPass: (result: PassResult) => void;
 }
 
 /** 위치를 읽어 거점을 판정하고, 지난 거점과 켜져 있음 신호만 서버로 보낸다 */
-export function useWalk({ source, spots, signalMs = 30_000, onPass }: Options) {
+export function useWalk({ source, spots, signalMs = 5_000, onPass }: Options) {
   const [error, setError] = useState<SourceError | null>(null);
   useWakeLock(source !== null);
 
