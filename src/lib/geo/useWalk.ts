@@ -33,7 +33,7 @@ export function useWalk({ source, spots, signalMs = 30_000, onPass }: Options) {
     const queue = createPassQueue(
       api.postPass,
       (result) => finish(result),
-      (e) => e instanceof ApiError && (e.errorCode === "NETWORK" || e.errorCode.startsWith("HTTP_5")),
+      (e) => e instanceof ApiError && e.isTemporary,
     );
 
     const stop = source.start(
