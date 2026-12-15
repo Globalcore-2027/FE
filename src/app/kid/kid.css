@@ -3,7 +3,7 @@
 @layer parts {
   .kid {
     /* 피그마 화면(390 x 844)이 어떤 폰에서도 한 화면에 들어오게 하는 단위 */
-    --u: min(100cqw / 390, 100dvh / 844);
+    --u: min(100cqw / 390, var(--app-width) / 390, 100dvh / 844);
     position: relative;
     max-inline-size: var(--app-width);
     min-block-size: 100dvh;
@@ -317,7 +317,13 @@
     background: var(--white);
     box-shadow: var(--k-shadow);
 
+    & > div {
+      flex: 1;
+      min-inline-size: 0;
+    }
+
     & .kid-button {
+      flex: none;
       inline-size: auto;
       min-block-size: 60px;
       border-radius: 22px;
@@ -342,9 +348,10 @@
 
   .stamp {
     display: grid;
+    flex: 0 1 28px;
     place-items: center;
-    inline-size: 28px;
-    block-size: 28px;
+    min-inline-size: 0;
+    aspect-ratio: 1;
     border: 2px dashed #b7c9b8;
     border-radius: 50%;
     background: var(--k-paper);
@@ -361,8 +368,7 @@
     }
 
     .stamps.is-big > & {
-      inline-size: 52px;
-      block-size: 52px;
+      flex-basis: 52px;
     }
   }
 
