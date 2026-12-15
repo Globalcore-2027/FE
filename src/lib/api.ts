@@ -9,9 +9,16 @@ export class ApiError extends Error {
   constructor(
     public readonly errorCode: string,
     message: string,
+    /** HTTP 상태. 서버에 닿지 못했으면 0 */
+    public readonly status: number,
   ) {
     super(message);
     this.name = "ApiError";
+  }
+
+  /** 연결이 끊겼거나 서버가 잠깐 아픈 경우. 다시 보내면 될 수 있다 */
+  get isTemporary() {
+    return this.status === 0 || this.status >= 500;
   }
 }
 
@@ -45,11 +52,11 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     });
     text = await res.text();
   } catch {
-    throw new ApiError("NETWORK", "인터넷 연결을 확인해 주세요.");
+    throw new ApiError("NETWORK", "인터넷 연결을 확인해 주세요.", 0);
   }
   const json = parse<T>(text);
   if (!res.ok || !json?.success) {
-    throw new ApiError(json?.errorCode ?? `HTTP_${res.status}`, json?.message ?? "잠시 후 다시 시도해 주세요.");
+    throw new ApiError(json?.errorCode ?? `HTTP_${res.status}`, json?.message ?? "잠시 후 다시 시도해 주세요.", res.status);
   }
   return json.data as T;
 }
