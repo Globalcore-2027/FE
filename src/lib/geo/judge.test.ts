@@ -42,6 +42,14 @@ describe("judge", () => {
     expect(walk([fix(200, 0), fix(300, 3), fix(300, 6), fix(200, 9), fix(200, 12)]).passed).toEqual([]);
   });
 
+  it("다른 거점 안으로 한 번 튀어도 머문 시간을 이어서 센다", () => {
+    expect(walk([fix(200, 0), fix(400, 4), fix(200, 8), fix(200, 11)]).passed).toEqual(["carpet"]);
+  });
+
+  it("다른 거점에 계속 있으면 그 거점으로 옮겨 센다", () => {
+    expect(walk([fix(200, 0), fix(400, 4), fix(400, 8), fix(400, 18)]).passed).toEqual(["store"]);
+  });
+
   it("측위가 오래 끊기면 머문 시간을 잇지 않는다", () => {
     expect(walk([fix(200, 0), fix(200, 60)]).passed).toEqual([]);
   });
