@@ -8,18 +8,26 @@ import { formatDate, formatTime } from "@/lib/format";
 import { SAMPLE_NOTICE, schoolDay, scheduleStore } from "@/lib/schedule";
 import type { Minute } from "@/lib/types";
 
-const toMinute = (time: string): Minute | null => (/^\d{2}:\d{2}$/.test(time) ? Number(time.slice(0, 2)) * 60 + Number(time.slice(3)) : null);
+const [EARLIEST, LATEST] = [11 * 60, 18 * 60];
+
+/** 하교 시각으로 볼 수 있는 시각만 받는다 */
+function toMinute(time: string): Minute | null {
+  if (!/^\d{2}:\d{2}$/.test(time)) return null;
+  const minute = Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
+  return minute >= EARLIEST && minute <= LATEST ? minute : null;
+}
 
 export default function ScheduleCheckPage() {
   const router = useRouter();
   const [minutes, setMinutes] = useState<Record<string, Minute | null>>(() => Object.fromEntries(SAMPLE_NOTICE.map((c) => [c.id, c.minute])));
+  const [failed, setFailed] = useState(false);
   const ready = SAMPLE_NOTICE.filter((c) => minutes[c.id] !== null);
 
   function save() {
     const changes = { ...scheduleStore.get().changes };
     for (const c of ready) changes[c.date] = { minute: minutes[c.id]!, reason: c.minute === null ? "보호자가 정함" : "단축수업 · 확인함" };
-    scheduleStore.set({ changes });
-    router.push("/parent/schedule");
+    if (scheduleStore.set({ changes })) router.push("/parent/schedule");
+    else setFailed(true);
   }
 
   return (
@@ -51,12 +59,20 @@ export default function ScheduleCheckPage() {
             {c.minute === null && (
               <label className="p-field">
                 하교 시각
-                <input type="time" min="11:00" max="18:00" onChange={(e) => setMinutes({ ...minutes, [c.id]: toMinute(e.target.value) })} />
+                <input type="time" min={formatTime(EARLIEST)} max={formatTime(LATEST)} onChange={(e) => setMinutes({ ...minutes, [c.id]: toMinute(e.target.value) })} />
               </label>
             )}
           </li>
         ))}
       </ul>
+      <p className="p-desc">
+        시각은 {formatTime(EARLIEST)}부터 {formatTime(LATEST)} 사이로 정해요.
+      </p>
+      {failed && (
+        <p className="p-notice" role="alert">
+          저장하지 못했어요. 다시 해 주세요.
+        </p>
+      )}
       <div className="p-bottom">
         <button type="button" className="p-text-button" onClick={() => router.push("/parent/schedule")}>
           반영하지 않기
