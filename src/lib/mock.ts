@@ -30,14 +30,14 @@ const SPOTS: MockSpot[] = [
 ];
 
 interface MockState {
-  clock: { base: Minute; startedAt: number; running: boolean; speed: number };
+  clock: { mode: Clock["mode"]; base: Minute; startedAt: number; running: boolean; speed: number };
   passes: Record<string, { at: Minute; method: PassMethod }>;
   lastSignal: number | null;
   character: Character;
 }
 
 const initial = (): MockState => ({
-  clock: { base: DISMISSAL, startedAt: 0, running: false, speed: 0.5 },
+  clock: { mode: "DEMO", base: DISMISSAL, startedAt: 0, running: false, speed: 0.5 },
   passes: {},
   lastSignal: null,
   character: "DEER",
@@ -57,6 +57,10 @@ function save(state: MockState) {
 }
 
 function nowMinute({ clock }: MockState): Minute {
+  if (clock.mode === "REAL") {
+    const now = new Date();
+    return now.getHours() * 60 + now.getMinutes();
+  }
   const flowed = clock.running ? ((Date.now() - clock.startedAt) / 1000) * clock.speed : 0;
   return Math.min(1439, Math.floor(clock.base + flowed));
 }
@@ -86,7 +90,7 @@ function toToday(state: MockState): TodayResponse {
   else if (lastPassed < 0) status = "BEFORE";
 
   const today = Object.keys(state.passes).reduce((sum, code) => sum + (code === "home" ? 20 : 10), 0);
-  const clock: Clock = { date: "2026-12-15", minute, mode: "DEMO", running: state.clock.running, speed: state.clock.speed };
+  const clock: Clock = { date: "2026-12-15", minute, mode: state.clock.mode ?? "DEMO", running: state.clock.running, speed: state.clock.speed };
   return {
     clock,
     child: { name: "서준", grade: 1, character: state.character },
@@ -123,6 +127,7 @@ export const mockApi = {
   async patchClock(patch: ClockPatch): Promise<Clock> {
     const state = load();
     state.clock = {
+      mode: patch.mode ?? state.clock.mode ?? "DEMO",
       base: patch.minute ?? nowMinute(state),
       startedAt: Date.now(),
       running: patch.running ?? state.clock.running,
