@@ -13,7 +13,7 @@ import PassCelebration from "./PassCelebration";
 interface Walk {
   today: TodayResponse | null;
   loadError: Error | null;
-  refresh: () => Promise<void>;
+  apply: (today: TodayResponse) => void;
   isWalking: boolean;
   walkError: SourceError | null;
   start: () => Promise<void>;
@@ -39,7 +39,7 @@ const readSim = () => (simRequested ||= new URLSearchParams(location.search).get
 /** 걷기를 아이 화면 전체에서 이어 간다. 도와줘나 보물을 봐도 거점 확인이 멈추지 않는다 */
 export default function WalkProvider({ children }: { children: ReactNode }) {
   const isSim = useSyncExternalStore(noop, readSim, () => false);
-  const { today, error: loadError, refresh } = useToday();
+  const { today, error: loadError, refresh, apply } = useToday();
   const [source, setSource] = useState<PositionSource | null>(null);
   const [paused, setPaused] = useState(false);
   const [passed, setPassed] = useState<PassResult | null>(null);
@@ -49,7 +49,7 @@ export default function WalkProvider({ children }: { children: ReactNode }) {
     spots: today?.trip.spots ?? NO_SPOTS,
     signalMs: isSim ? 5_000 : 30_000,
     onPass: (result) => {
-      void refresh();
+      apply(result.today);
       if (!result.created) return;
       const arrived = result.today.trip.status === "ARRIVED";
       chime(arrived ? [784, 988, 1175, 1568] : undefined);
@@ -86,7 +86,7 @@ export default function WalkProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <WalkContext value={{ today, loadError, refresh, isWalking: source !== null, walkError, start, sim: isSim ? { paused, toggle, reset } : null }}>
+    <WalkContext value={{ today, loadError, apply, isWalking: source !== null, walkError, start, sim: isSim ? { paused, toggle, reset } : null }}>
       {children}
       {passed && today && <PassCelebration result={passed} character={today.child.character} onClose={() => setPassed(null)} />}
     </WalkContext>
