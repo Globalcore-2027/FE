@@ -1,10 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
-import TopBar from "@/components/TopBar";
 
 export const metadata: Metadata = {
   title: "세이프 루트",
-  description: "아이는 도장 찍는 놀이로 걷고, 부모는 평소와 다를 때만 카톡을 받아요",
+  description: "아이는 모험 지도를 따라 걷고, 부모는 어디까지 갔는지 알 수 있어요",
 };
 
 export const viewport: Viewport = {
@@ -24,7 +23,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         />
       </head>
       <body>
-        <TopBar />
         {children}
       </body>
     </html>
