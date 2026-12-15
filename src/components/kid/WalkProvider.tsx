@@ -44,17 +44,19 @@ export default function WalkProvider({ children }: { children: ReactNode }) {
   const [paused, setPaused] = useState(false);
   const [passed, setPassed] = useState<PassResult | null>(null);
 
+  // 다른 창에서 먼저 도착해도 위치 읽기와 화면 잠금을 끝낸다
+  const arrived = today?.trip.status === "ARRIVED";
+  const activeSource = arrived ? null : source;
+
   const { error: walkError } = useWalk({
-    source,
+    source: activeSource,
     spots: today?.trip.spots ?? NO_SPOTS,
-    signalMs: isSim ? 5_000 : 30_000,
     onPass: (result) => {
       apply(result.today);
       if (!result.created) return;
-      const arrived = result.today.trip.status === "ARRIVED";
-      chime(arrived ? [784, 988, 1175, 1568] : undefined);
-      if (arrived) setSource(null);
-      else setPassed(result);
+      const isGoal = result.today.trip.status === "ARRIVED";
+      chime(isGoal ? [784, 988, 1175, 1568] : undefined);
+      setPassed(isGoal ? null : result);
     },
   });
 
@@ -86,7 +88,7 @@ export default function WalkProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <WalkContext value={{ today, loadError, apply, isWalking: source !== null, walkError, start, sim: isSim ? { paused, toggle, reset } : null }}>
+    <WalkContext value={{ today, loadError, apply, isWalking: activeSource !== null, walkError, start, sim: isSim ? { paused, toggle, reset } : null }}>
       {children}
       {passed && today && <PassCelebration result={passed} character={today.child.character} onClose={() => setPassed(null)} />}
     </WalkContext>
