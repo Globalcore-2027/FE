@@ -33,13 +33,14 @@ export function judge(dwell: Dwell | null, fix: Fix, spots: Target[]): Judgement
     .map((s) => ({ code: s.code, radiusM: s.radiusM, distance: distanceM(s, fix) }))
     .filter((s) => s.distance <= s.radiusM)
     .sort((a, b) => a.distance - b.distance);
-  const here = near.find((s) => s.code === dwell?.spot) ?? near[0];
+  const staying = near.find((s) => s.code === dwell?.spot);
 
-  if (!here) {
-    if (!dwell) return { dwell: null, passed: null };
-    const outs = dwell.outs + 1;
-    return { dwell: outs >= GEO.outsToReset ? null : { ...dwell, outs }, passed: null };
+  // 머물던 거점에서 한 번 벗어난 위치는 다른 거점 안이어도 튄 것으로 보고 넘긴다
+  if (dwell && !staying && dwell.outs + 1 < GEO.outsToReset) {
+    return { dwell: { ...dwell, outs: dwell.outs + 1 }, passed: null };
   }
+  const here = staying ?? near[0];
+  if (!here) return { dwell: null, passed: null };
 
   const continues = dwell?.spot === here.code && fix.at - dwell.lastInAt <= GEO.maxGapMs;
   const since = continues ? dwell.since : fix.at;
