@@ -29,3 +29,16 @@ it("다시 보내도 안 되는 오류면 버리고 다음 것을 보낸다", as
   await vi.advanceTimersByTimeAsync(0);
   expect(done).toEqual(["store"]);
 });
+
+it("멈춘 뒤에 온 답은 새 걷기에 전하지 않는다", async () => {
+  const done: string[] = [];
+  const queue = createPassQueue(
+    (b) => new Promise((resolve) => setTimeout(() => resolve(ok(b)), 1_000)),
+    (r) => done.push(r.spot),
+    () => true,
+  );
+  queue.add(pass("carpet"));
+  queue.stop();
+  await vi.advanceTimersByTimeAsync(2_000);
+  expect(done).toEqual([]);
+});
