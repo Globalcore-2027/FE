@@ -1,0 +1,63 @@
+"use client";
+
+import { useEffect, useEffectEvent, useState } from "react";
+import { api, ApiError } from "../api";
+import type { PassResult, TripSpot } from "../types";
+import { judge, type Dwell, type Fix } from "./judge";
+import { createPassQueue } from "./passQueue";
+import type { PositionSource, SourceError } from "./source";
+import { useWakeLock } from "./useWakeLock";
+
+interface Options {
+  /** null이면 걷기를 시작하지 않은 상태 */
+  source: PositionSource | null;
+  spots: TripSpot[];
+  /** 켜져 있음 신호를 보내는 간격(ms) */
+  signalMs?: number;
+  onPass: (result: PassResult) => void;
+}
+
+/** 위치를 읽어 거점을 판정하고, 지난 거점과 켜져 있음 신호만 서버로 보낸다 */
+export function useWalk({ source, spots, signalMs = 30_000, onPass }: Options) {
+  const [error, setError] = useState<SourceError | null>(null);
+  useWakeLock(source !== null);
+
+  const judgeFix = useEffectEvent((dwell: Dwell | null, fix: Fix) => judge(dwell, fix, spots));
+  const finish = useEffectEvent((result: PassResult) => onPass(result));
+
+  useEffect(() => {
+    if (!source) return;
+    let dwell: Dwell | null = null;
+    // 서버가 답하기 전에 같은 거점을 또 보내지 않는다
+    const sent = new Set<string>();
+    const queue = createPassQueue(
+      api.postPass,
+      (result) => finish(result),
+      (e) => e instanceof ApiError && (e.errorCode === "NETWORK" || e.errorCode.startsWith("HTTP_5")),
+    );
+
+    const stop = source.start(
+      (fix) => {
+        setError(null);
+        const result = judgeFix(dwell, fix);
+        dwell = result.dwell;
+        if (result.passed && !sent.has(result.passed)) {
+          sent.add(result.passed);
+          queue.add({ method: "GPS", spot: result.passed });
+        }
+      },
+      (e) => setError(e),
+    );
+
+    const signal = () => void api.postSignal().catch(() => {});
+    signal();
+    const id = setInterval(signal, signalMs);
+    return () => {
+      stop();
+      queue.stop();
+      clearInterval(id);
+    };
+  }, [source, signalMs]);
+
+  return { error };
+}
