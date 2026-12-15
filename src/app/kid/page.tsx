@@ -33,7 +33,7 @@ export default function KidPage() {
           <StarIcon />
           {today.points.total}
         </Link>
-        <Link className="kid-pill is-quiet" href="/parent" aria-label="보호자 화면으로 가기">
+        <Link className="kid-pill is-quiet" href="/pin" aria-label="보호자 화면으로 가기">
           <LockIcon />
           어른
         </Link>

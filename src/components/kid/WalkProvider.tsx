@@ -13,7 +13,7 @@ import PassCelebration from "./PassCelebration";
 interface Walk {
   today: TodayResponse | null;
   loadError: Error | null;
-  apply: (today: TodayResponse) => void;
+  apply: ReturnType<typeof useToday>["apply"];
   isWalking: boolean;
   walkError: SourceError | null;
   start: () => Promise<void>;
@@ -55,7 +55,8 @@ export default function WalkProvider({ children }: { children: ReactNode }) {
     source: activeSource,
     spots: today?.trip.spots ?? NO_SPOTS,
     onPass: (result) => {
-      apply(result.today);
+      // 통과를 보내는 사이에 바꾼 캐릭터를 예전 값으로 되돌리지 않는다
+      apply((now) => ({ ...result.today, child: now?.child ?? result.today.child }));
       if (!result.created) return;
       const isGoal = result.today.trip.status === "ARRIVED";
       chime(isGoal ? [784, 988, 1175, 1568] : undefined);
