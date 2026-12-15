@@ -4,12 +4,10 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState, useSyncExternalStore } from "react";
 import { BackIcon, EraseIcon } from "@/components/common/Icons";
-import { checkPin, hasPin, savePin } from "@/lib/pin";
+import { checkPin, hasPin, savePin, subscribePin } from "@/lib/pin";
 import "./pin.css";
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "erase"];
-const noop = () => () => {};
-
 type Step = "check" | "new" | "again";
 
 const TITLE: Record<Step, string> = { check: "PIN 번호를 눌러 주세요", new: "새 PIN 네 자리를 정해 주세요", again: "한 번 더 눌러 주세요" };
@@ -18,7 +16,7 @@ const NOTE: Record<Step, string> = { check: "보호자만 볼 수 있는 화면�
 function Pin() {
   const router = useRouter();
   const isChange = useSearchParams().get("change") === "1";
-  const exists = useSyncExternalStore<boolean | null>(noop, hasPin, () => null);
+  const exists = useSyncExternalStore<boolean | null>(subscribePin, hasPin, () => null);
   const [step, setStep] = useState<Step | null>(null);
   const [digits, setDigits] = useState("");
   const [first, setFirst] = useState("");
@@ -62,9 +60,15 @@ function Pin() {
     setDigits(next);
     if (next.length < 4) return;
     setBusy(true);
-    await finish(next);
-    setDigits("");
-    setBusy(false);
+    try {
+      await finish(next);
+    } catch (e) {
+      setStep(null);
+      setError(e instanceof Error && e.message === "PIN_EXISTS" ? "이미 정한 PIN이 있어요. 그 번호를 눌러 주세요." : "저장하지 못했어요. 다시 눌러 주세요.");
+    } finally {
+      setDigits("");
+      setBusy(false);
+    }
   }
 
   return (
