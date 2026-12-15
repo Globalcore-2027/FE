@@ -8,7 +8,7 @@ import KidLoading from "@/components/kid/KidLoading";
 import { CHARACTERS, characterImage } from "@/components/kid/names";
 import { useWalkContext } from "@/components/kid/WalkProvider";
 import { api } from "@/lib/api";
-import type { Character, TodayResponse } from "@/lib/types";
+import type { Character } from "@/lib/types";
 
 export default function CharacterPage() {
   const router = useRouter();
@@ -18,10 +18,10 @@ export default function CharacterPage() {
   if (!today) return <KidLoading failed={loadError !== null} />;
   const current = picked ?? today.child.character;
 
-  async function save(now: TodayResponse) {
+  async function save() {
     try {
       await api.putCharacter(current);
-      apply({ ...now, child: { ...now.child, character: current } });
+      apply((now) => now && { ...now, child: { ...now.child, character: current } });
       router.push("/kid");
     } catch {
       setFailed(true);
@@ -43,7 +43,7 @@ export default function CharacterPage() {
             </label>
           ))}
         </div>
-        <button type="button" className="kid-button" onClick={() => void save(today)}>
+        <button type="button" className="kid-button" onClick={() => void save()}>
           {failed ? "한 번 더 눌러 줘!" : "이 친구랑 갈래!"}
         </button>
       </fieldset>

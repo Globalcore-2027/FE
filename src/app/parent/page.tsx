@@ -1,13 +1,19 @@
 "use client";
 
-import { CheckIcon, PhoneIcon } from "@/components/common/Icons";
+import Link from "next/link";
+import { CheckIcon, ForwardIcon, PhoneIcon } from "@/components/common/Icons";
 import { describeToday } from "@/components/parent/describe";
 import TripTimeline from "@/components/parent/TripTimeline";
 import { formatDate, formatTime, josa } from "@/lib/format";
 import { useToday } from "@/lib/hooks";
+import { addDays, schoolDay, scheduleStore } from "@/lib/schedule";
+import { settingsStore } from "@/lib/settings";
+import { useStore } from "@/lib/useStore";
 
 export default function ParentTodayPage() {
   const { today, error } = useToday();
+  const { childPhone } = useStore(settingsStore);
+  const { changes } = useStore(scheduleStore);
   if (!today) {
     return (
       <main className="p-page">
@@ -19,8 +25,9 @@ export default function ParentTodayPage() {
   }
 
   const copy = describeToday(today);
+  const tomorrow = schoolDay(addDays(today.clock.date, 1), changes);
   return (
-    <main className="p-page" data-tone={copy.tone}>
+    <main className="p-page is-tab" data-tone={copy.tone}>
       <header>
         <p className="p-sub">
           {formatDate(today.clock.date)}
@@ -51,11 +58,17 @@ export default function ParentTodayPage() {
             {copy.lastPass}
           </span>
         )}
-        {/* 아이 번호는 가족 연결을 만들 때 넣는다. 그 전에는 전화 앱만 연다 */}
-        <a className="p-button is-dark" href="tel:">
-          <PhoneIcon />
-          {josa(today.child.name, "이", "")}에게 전화
-        </a>
+        {childPhone ? (
+          <a className="p-button is-dark" href={`tel:${childPhone}`}>
+            <PhoneIcon />
+            {josa(today.child.name, "이", "")}에게 전화
+          </a>
+        ) : (
+          <Link className="p-button is-dark" href="/parent/me">
+            <PhoneIcon />
+            아이 전화번호 적기
+          </Link>
+        )}
       </section>
 
       <section aria-labelledby="trip-title">
@@ -64,6 +77,25 @@ export default function ParentTodayPage() {
         </h2>
         <TripTimeline trip={today.trip} />
       </section>
+
+      {/* 걷는 중에는 하굣길만 보여 준다 */}
+      {(today.trip.status === "BEFORE" || today.trip.status === "ARRIVED") && tomorrow && (
+        <section aria-labelledby="tomorrow-title">
+          <h2 id="tomorrow-title" className="p-section">
+            내일 일정
+          </h2>
+          <Link className="p-next" href="/parent/care">
+            <span>
+              <strong>
+                {tomorrow.change ? "하교 시각이 바뀌어요 · " : ""}
+                {formatTime(tomorrow.minute)} 하교
+              </strong>
+              <small>비는 시간에 갈 수 있는 돌봄 보기</small>
+            </span>
+            <ForwardIcon />
+          </Link>
+        </section>
+      )}
     </main>
   );
 }

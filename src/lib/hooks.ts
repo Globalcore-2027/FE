@@ -26,9 +26,9 @@ export function useToday() {
   }, []);
 
   /** 다른 요청으로 이미 받은 최신 상태를 바로 보여 준다. 먼저 보낸 조회의 늦은 답은 버린다 */
-  const apply = useCallback((next: TodayResponse) => {
+  const apply = useCallback((change: (now: TodayResponse | null) => TodayResponse | null) => {
     latest.current++;
-    setToday(next);
+    setToday(change);
     setError(null);
   }, []);
 
