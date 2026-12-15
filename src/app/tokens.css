@@ -46,3 +46,29 @@
   --radius-full: 999px;
   --app-width: 440px;
 }
+
+/* 아이 화면 */
+:root {
+  --k-ink: #1e3a2a;
+  --k-ink-soft: #5b7264;
+  --k-paper: #f5f8f1;
+  --k-green: #2f9e5b;
+  --k-green-deep: #1f7a45;
+  --k-green-soft: #dff3e1;
+  --k-sun: #ffd23f;
+  --k-sun-light: #ffdd69;
+  --k-sun-deep: #e8ae1b;
+  --k-coral: #f26b5b;
+  --k-coral-deep: #d14b3d;
+  --k-lock: #8fae97;
+  --k-lock-deep: #6f9079;
+  --k-sky: #bfe8fb;
+  --k-road: #fff1c9;
+  --k-road-edge: #e3c98a;
+  --k-hill-far: #b5e59a;
+  --k-hill: #9bdb7c;
+  --k-shadow: 0 4px 14px rgb(30 58 42 / 14%);
+
+  --font-kid: var(--font-jua), "Jua", system-ui, sans-serif;
+  --kid-target: 56px;
+}
