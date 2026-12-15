@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { ForwardIcon } from "@/components/common/Icons";
 import { useToday } from "@/lib/hooks";
 import { settingsStore, toPhone } from "@/lib/settings";
@@ -9,11 +10,21 @@ import { useStore } from "@/lib/useStore";
 export default function MePage() {
   const { today } = useToday();
   const settings = useStore(settingsStore);
-  const set = settingsStore.set;
+  const [failed, setFailed] = useState(false);
+  const set: typeof settingsStore.set = (patch) => {
+    const saved = settingsStore.set(patch);
+    setFailed(!saved);
+    return saved;
+  };
 
   return (
     <main className="p-page is-tab">
       <h1 className="p-title">마이</h1>
+      {failed && (
+        <p className="p-notice" role="alert">
+          이 브라우저에 저장할 수 없어요. 비공개 창이면 일반 창에서 열어 주세요.
+        </p>
+      )}
       <section>
         <h2 className="p-group">{today ? `${today.child.name} · 초등 ${today.child.grade}학년` : "아이"}</h2>
         <div className="p-form">
