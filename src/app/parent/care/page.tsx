@@ -97,6 +97,11 @@ export default function CarePage() {
               </button>
             )}
           </section>
+          {loaded?.partial && (
+            <p className="p-notice" role="status">
+              기관 일부를 불러오지 못했어요. 여기 없는 곳이 더 있을 수 있어요.
+            </p>
+          )}
           {loaded && (
             <p className="p-desc">
               {loaded.isSample ? "지금은 예시 기관이에요." : `서울 열린데이터광장의 ${DISTRICT} 자료예요.`}
