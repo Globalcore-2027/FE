@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useState, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, useContext, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { api } from "@/lib/api";
 import { chime, readyChime } from "@/lib/chime";
 import { SimSource } from "@/lib/geo/sim";
@@ -18,7 +18,7 @@ interface Walk {
   walkError: SourceError | null;
   start: () => Promise<void>;
   /** 모의 이동일 때만 있다 */
-  sim: { paused: boolean; toggle: () => void; reset: () => Promise<void> } | null;
+  sim: { paused: boolean; failed: boolean; toggle: () => void; reset: () => Promise<void> } | null;
 }
 
 const WalkContext = createContext<Walk | null>(null);
@@ -43,6 +43,9 @@ export default function WalkProvider({ children }: { children: ReactNode }) {
   const [source, setSource] = useState<PositionSource | null>(null);
   const [paused, setPaused] = useState(false);
   const [passed, setPassed] = useState<PassResult | null>(null);
+  const [simFailed, setSimFailed] = useState(false);
+  // 시작과 처음부터가 겹치면 나중에 누른 것만 따른다
+  const turn = useRef(0);
 
   // 다른 창에서 먼저 도착해도 위치 읽기와 화면 잠금을 끝낸다
   const arrived = today?.trip.status === "ARRIVED";
@@ -67,18 +70,32 @@ export default function WalkProvider({ children }: { children: ReactNode }) {
       setSource(new GpsSource());
       return;
     }
-    await api.patchClock({ running: true });
+    const mine = ++turn.current;
+    try {
+      await api.patchClock({ running: true });
+    } catch {
+      if (mine === turn.current) setSimFailed(true);
+      return;
+    }
+    if (mine !== turn.current) return;
     const last = today.trip.spots.findLastIndex((s) => s.state === "PASSED");
+    setSimFailed(false);
     setPaused(false);
     setSource(new SimSource(today.trip.spots, Math.max(0, last)));
   }
 
   async function reset() {
+    const mine = ++turn.current;
     setSource(null);
     setPassed(null);
     setPaused(false);
-    await api.resetDemo();
-    await refresh();
+    try {
+      await api.resetDemo();
+      setSimFailed(false);
+      await refresh();
+    } catch {
+      if (mine === turn.current) setSimFailed(true);
+    }
   }
 
   function toggle() {
@@ -88,7 +105,7 @@ export default function WalkProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <WalkContext value={{ today, loadError, apply, isWalking: activeSource !== null, walkError, start, sim: isSim ? { paused, toggle, reset } : null }}>
+    <WalkContext value={{ today, loadError, apply, isWalking: activeSource !== null, walkError, start, sim: isSim ? { paused, failed: simFailed, toggle, reset } : null }}>
       {children}
       {passed && today && <PassCelebration result={passed} character={today.child.character} onClose={() => setPassed(null)} />}
     </WalkContext>

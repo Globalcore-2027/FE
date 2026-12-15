@@ -14,7 +14,7 @@ export default function SimControls() {
         </button>
       )}
       <button type="button" onClick={() => void sim.reset()}>
-        처음부터
+        {sim.failed ? "실패, 다시 누르기" : "처음부터"}
       </button>
     </div>
   );
