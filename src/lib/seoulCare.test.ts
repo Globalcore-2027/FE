@@ -29,6 +29,10 @@ it("하루 이용료가 있으면 금액을, 모르면 문의라고 적는다", 
   expect(toCenter({ ...row, DE_RNTFEE_FREE_AT: "", DE_SELF_ALOTM: 0 })?.feeNote).toBe("이용료 문의");
 });
 
+it("갱신일이 빠져도 나머지는 보여 준다", () => {
+  expect(toCenter({ ...row, UPDT_DT: undefined })?.updated).toBe("");
+});
+
 it("일시돌봄 정원이 없으면 하루 이용을 확신하지 않는다", () => {
   expect(toCenter({ ...row, ONCE_CARE_PSNCPA_CO: undefined })).toMatchObject({ dropIn: "ASK", dropInSeats: null });
 });
