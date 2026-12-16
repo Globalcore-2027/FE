@@ -48,9 +48,11 @@ export function kakaoKeys(): KakaoKeys | null {
 
 async function call<T>(url: string, init: RequestInit): Promise<T> {
   const res = await fetch(url, { ...init, cache: "no-store", signal: AbortSignal.timeout(TIMEOUT_MS) });
-  const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-  if (!res.ok) throw new KakaoError(res.status, String(body.error ?? body.code ?? ""));
-  return body as T;
+  if (!res.ok) {
+    const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+    throw new KakaoError(res.status, String(body.error ?? body.code ?? ""));
+  }
+  return (await res.json()) as T;
 }
 
 export function authorizeUrl({ restKey }: KakaoKeys, redirectUri: string, state: string) {
