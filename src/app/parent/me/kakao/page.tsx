@@ -1,0 +1,159 @@
+"use client";
+
+import { useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useState } from "react";
+import SubHeader from "@/components/parent/SubHeader";
+import { useToday } from "@/lib/hooks";
+import { alertOf, kakaoStore, markDone, type KakaoFriend } from "@/lib/kakao";
+import { disconnect, getFriends, postAlert } from "@/lib/kakaoApi";
+import { settingsStore } from "@/lib/settings";
+import { useStore } from "@/lib/useStore";
+
+const RESULT: Record<string, string> = {
+  cancel: "카카오톡 연결을 취소했어요.",
+  scope: "메시지와 친구 목록에 모두 동의해야 알림을 보낼 수 있어요.",
+  fail: "카카오톡에 연결하지 못했어요. 다시 해 주세요.",
+};
+
+type Link = { state: "LOADING" | "OFF" | "LOGIN" } | { state: "ERROR"; message: string } | { state: "ON"; friends: KakaoFriend[] };
+
+async function readLink(): Promise<Link> {
+  const res = await getFriends();
+  if (res.ok) return { state: "ON", friends: res.data.friends };
+  if (res.status === 503) return { state: "OFF" };
+  if (res.status === 401) return { state: "LOGIN" };
+  return { state: "ERROR", message: res.message };
+}
+
+function KakaoSettings() {
+  const result = useSearchParams().get("result") ?? "";
+  const { today } = useToday();
+  const { friend } = useStore(kakaoStore);
+  const { arrivalAlert } = useStore(settingsStore);
+  const [link, setLink] = useState<Link>({ state: "LOADING" });
+  const [note, setNote] = useState("");
+  const [sending, setSending] = useState(false);
+
+  const load = useCallback(() => readLink().then(setLink), []);
+  useEffect(() => void load(), [load]);
+
+  function choose(next: KakaoFriend) {
+    // 고르기 전에 이미 일어난 일은 보호자가 화면에서 보고 있으니 보내지 않는다
+    const now = today && alertOf(today, true);
+    if (now) markDone(now.key);
+    setNote(kakaoStore.set({ friend: next }) ? "" : "이 브라우저에 저장할 수 없어요. 일반 창에서 열어 주세요.");
+  }
+
+  async function test() {
+    if (!friend) return;
+    setSending(true);
+    const res = await postAlert("TEST", friend.uuid);
+    setSending(false);
+    setNote(res.ok ? `${friend.name}님에게 보냈어요. 카카오톡을 확인해 주세요.` : res.message);
+    if (!res.ok && res.status === 401) void load();
+  }
+
+  async function leave() {
+    const res = await disconnect();
+    if (!res.ok) return setNote(res.message);
+    kakaoStore.set({ friend: null });
+    setNote("카카오톡 연결을 끊었어요.");
+    setLink({ state: "LOGIN" });
+  }
+
+  return (
+    <main className="p-page is-sub">
+      <SubHeader title="카카오톡 알림" back="/parent/me" />
+      <div>
+        <h2 className="p-title">
+          늦거나 도착하면
+          <br />
+          카카오톡으로 알려요
+        </h2>
+        <p className="p-desc">
+          메시지에는 아이 이름과 장소를 적지 않아요.
+          <br />
+          이 기기에서 세이프 루트를 열어 두면 보내요.
+        </p>
+      </div>
+      {RESULT[result] && link.state !== "ON" && (
+        <p className="p-notice" role="alert">
+          {RESULT[result]}
+        </p>
+      )}
+      {link.state === "LOADING" && (
+        <p className="p-sub" role="status">
+          연결을 확인하고 있어요
+        </p>
+      )}
+      {link.state === "OFF" && <p className="p-notice">아직 카카오톡을 연결할 수 없어요.</p>}
+      {link.state === "ERROR" && (
+        <>
+          <p className="p-notice" role="alert">
+            {link.message}
+          </p>
+          <button type="button" className="p-button is-bottom" onClick={() => void load()}>
+            다시 확인하기
+          </button>
+        </>
+      )}
+      {link.state === "LOGIN" && (
+        // 다른 사이트로 나가는 길이라 화면 안 이동(Link)을 쓰지 않는다
+        <a className="p-button is-kakao is-bottom" href="/api/kakao/login">
+          카카오톡 연결하기
+        </a>
+      )}
+      {link.state === "ON" && (
+        <>
+          <fieldset className="p-options">
+            <legend className="p-group">알림 받을 사람</legend>
+            {link.friends.map((f) => (
+              <label key={f.uuid} className="p-option">
+                <input type="radio" name="friend" checked={friend?.uuid === f.uuid} onChange={() => choose(f)} />
+                <span>
+                  <strong>{f.name}</strong>
+                </span>
+                <b>{friend?.uuid === f.uuid ? "받아요" : "고르기"}</b>
+              </label>
+            ))}
+            {link.friends.length === 0 && (
+              <p className="p-desc">
+                받을 수 있는 친구가 아직 없어요.
+                <br />
+                받을 사람도 여기서 카카오톡을 한 번 연결해야 해요.
+              </p>
+            )}
+          </fieldset>
+          <div className="p-form is-outlined">
+            <label>
+              도착했을 때
+              <select value={arrivalAlert ? "on" : "off"} onChange={(e) => settingsStore.set({ arrivalAlert: e.target.value === "on" })}>
+                <option value="on">알려 주기</option>
+                <option value="off">알리지 않기</option>
+              </select>
+            </label>
+          </div>
+          <div className="p-bottom">
+            <button type="button" className="p-button" disabled={!friend || sending} onClick={() => void test()}>
+              {sending ? "보내고 있어요" : "시험으로 보내기"}
+            </button>
+            <button type="button" className="p-text-button" onClick={() => void leave()}>
+              카카오톡 연결 끊기
+            </button>
+          </div>
+        </>
+      )}
+      <p className="p-desc" role="status">
+        {note}
+      </p>
+    </main>
+  );
+}
+
+export default function KakaoPage() {
+  return (
+    <Suspense>
+      <KakaoSettings />
+    </Suspense>
+  );
+}
