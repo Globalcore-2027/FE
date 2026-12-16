@@ -132,6 +132,6 @@ export const mockApi = {
 
   async resetDemo() {
     save({ ...initial(), character: load().character });
-    clearSent();
+    await clearSent();
   },
 };

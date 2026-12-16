@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { useToday } from "@/lib/hooks";
-import { alertOf, claim, kakaoStore, markDone, markFailed } from "@/lib/kakao";
+import { alertOf, claim, finish, kakaoStore } from "@/lib/kakao";
 import { postAlert } from "@/lib/kakaoApi";
 import { settingsStore } from "@/lib/settings";
 import { useStore } from "@/lib/useStore";
@@ -18,10 +18,10 @@ export default function KakaoAlerts() {
     const alert = today && friend && alertOf(today, arrivalAlert);
     if (!alert) return;
     void (async () => {
-      if (!(await claim(alert.key))) return;
+      const turn = await claim(alert.key);
+      if (turn === null) return;
       const res = await postAlert(alert.kind, friend.uuid);
-      if (res.ok) markDone(alert.key);
-      else markFailed(alert.key);
+      await finish(alert.key, turn, res.ok);
     })();
   }, [today, friend, arrivalAlert]);
 

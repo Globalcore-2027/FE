@@ -53,26 +53,31 @@ export const hasFailed = (records: Records) => Object.values(records).some((r) =
 export const kakaoStore = createStore("saferoute-kakao", { friend: null as KakaoFriend | null });
 export const sentStore = createStore("saferoute-kakao-sent", { records: {} as Records });
 
-function write(key: string, record: SendRecord) {
-  return sentStore.set({ records: { ...sentStore.get().records, [key]: record } });
+/** 여러 창이 한꺼번에 기록을 바꿔도 서로 덮어쓰지 않게 한 번에 하나씩 한다 */
+async function locked<T>(work: () => T): Promise<T> {
+  return navigator.locks ? navigator.locks.request("saferoute-kakao-sent", work) : work();
 }
 
-/** 보낼 차례를 맡는다. 아이 창과 보호자 창이 함께 열려 있어도 한 곳만 true를 받는다 */
-export async function claim(key: string): Promise<boolean> {
-  const take = () => {
+const write = (key: string, record: SendRecord) => sentStore.set({ records: { ...sentStore.get().records, [key]: record } });
+
+/** 보낼 차례를 맡는다. 아이 창과 보호자 창이 함께 열려 있어도 한 곳만 번호를 받는다 */
+export const claim = (key: string): Promise<number | null> =>
+  locked(() => {
     const now = Date.now();
     const record = sentStore.get().records[key];
-    return canSend(record, now) && write(key, { ...record, tries: (record?.tries ?? 0) + 1, at: now, done: false });
-  };
-  return navigator.locks ? navigator.locks.request("saferoute-kakao-sent", take) : take();
-}
+    if (!canSend(record, now)) return null;
+    return write(key, { ...record, tries: (record?.tries ?? 0) + 1, at: now, done: false }) ? now : null;
+  });
 
-export const markDone = (key: string) => write(key, { tries: 1, at: Date.now(), done: true });
+/** 보낸 결과를 적는다. 그사이 처음부터 다시 했거나 다른 창이 다시 맡았으면 적지 않는다 */
+export const finish = (key: string, turn: number, sent: boolean) =>
+  locked(() => {
+    const record = sentStore.get().records[key];
+    if (record?.at === turn) write(key, { ...record, done: sent, failed: !sent });
+  });
 
-export function markFailed(key: string) {
-  const record = sentStore.get().records[key];
-  if (record) write(key, { ...record, failed: true });
-}
+/** 보호자가 이미 본 일은 보낸 것으로 친다 */
+export const markSeen = (key: string) => locked(() => write(key, { tries: 0, at: Date.now(), done: true }));
 
 /** 하루를 처음부터 다시 하면 알림도 다시 보낸다 */
-export const clearSent = () => sentStore.set({ records: {} });
+export const clearSent = () => locked(() => sentStore.set({ records: {} }));

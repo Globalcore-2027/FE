@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import SubHeader from "@/components/parent/SubHeader";
 import { useToday } from "@/lib/hooks";
-import { alertOf, kakaoStore, markDone, type KakaoFriend } from "@/lib/kakao";
+import { alertOf, kakaoStore, markSeen, type KakaoFriend } from "@/lib/kakao";
 import { disconnect, getFriends, postAlert } from "@/lib/kakaoApi";
 import { settingsStore } from "@/lib/settings";
 import { useStore } from "@/lib/useStore";
@@ -15,11 +15,18 @@ const RESULT: Record<string, string> = {
   fail: "카카오톡에 연결하지 못했어요. 다시 해 주세요.",
 };
 
+const CANNOT_SAVE = "이 브라우저에 저장할 수 없어요. 일반 창에서 열어 주세요.";
+
 type Link = { state: "LOADING" | "OFF" | "LOGIN" } | { state: "ERROR"; message: string } | { state: "ON"; friends: KakaoFriend[] };
 
 async function readLink(): Promise<Link> {
   const res = await getFriends();
-  if (res.ok) return { state: "ON", friends: res.data.friends };
+  if (res.ok) {
+    // 다른 카카오 계정으로 바꿔 연결했으면 예전 계정에서 고른 친구는 지운다
+    const { friend } = kakaoStore.get();
+    if (friend && !res.data.friends.some((f) => f.uuid === friend.uuid)) kakaoStore.set({ friend: null });
+    return { state: "ON", friends: res.data.friends };
+  }
   if (res.status === 503) return { state: "OFF" };
   if (res.status === 401) return { state: "LOGIN" };
   return { state: "ERROR", message: res.message };
@@ -40,8 +47,8 @@ function KakaoSettings() {
   function choose(next: KakaoFriend) {
     // 고르기 전에 이미 일어난 일은 보호자가 화면에서 보고 있으니 보내지 않는다
     const now = today && alertOf(today, true);
-    if (now) markDone(now.key);
-    setNote(kakaoStore.set({ friend: next }) ? "" : "이 브라우저에 저장할 수 없어요. 일반 창에서 열어 주세요.");
+    if (now) void markSeen(now.key);
+    setNote(kakaoStore.set({ friend: next }) ? "" : CANNOT_SAVE);
   }
 
   async function test() {
@@ -127,7 +134,7 @@ function KakaoSettings() {
           <div className="p-form is-outlined">
             <label>
               도착했을 때
-              <select value={arrivalAlert ? "on" : "off"} onChange={(e) => settingsStore.set({ arrivalAlert: e.target.value === "on" })}>
+              <select value={arrivalAlert ? "on" : "off"} onChange={(e) => setNote(settingsStore.set({ arrivalAlert: e.target.value === "on" }) ? "" : CANNOT_SAVE)}>
                 <option value="on">알려 주기</option>
                 <option value="off">알리지 않기</option>
               </select>
