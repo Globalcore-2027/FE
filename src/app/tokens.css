@@ -20,6 +20,9 @@
   --p-warn: #fe9800;
   --p-warn-deep: #b85c00;
   --p-warn-soft: #fff3e0;
+  /* 카카오 로그인 버튼 안내에서 정한 색 */
+  --kakao: #fee500;
+  --kakao-ink: #191919;
   --p-page: linear-gradient(180deg, #edf8f4, #fafcfc);
   --p-page-late: linear-gradient(180deg, #fff6e9, #fffdfa);
   --p-page-lost: linear-gradient(180deg, #f2f4f6, #fbfcfc);

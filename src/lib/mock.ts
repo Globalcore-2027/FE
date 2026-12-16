@@ -2,6 +2,7 @@
  * 서버 없이 화면을 띄우는 가짜 서버. 응답 모양과 규칙은 BE docs/API.md를 따른다.
  * 상태를 localStorage에 두어 같은 브라우저의 아이 창과 보호자 창이 같은 하루를 본다.
  */
+import { clearSent } from "./kakao";
 import { GOAL, routeStore, spotsOf, walkMinutes } from "./route";
 import { scheduleStore, schoolDay } from "./schedule";
 import { settingsStore } from "./settings";
@@ -131,5 +132,6 @@ export const mockApi = {
 
   async resetDemo() {
     save({ ...initial(), character: load().character });
+    await clearSent();
   },
 };
