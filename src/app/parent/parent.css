@@ -133,10 +133,9 @@
       background: var(--gray-900);
     }
 
-    /* 카카오 로그인 버튼 색 */
     &.is-kakao {
-      background: #fee500;
-      color: #191919;
+      background: var(--kakao);
+      color: var(--kakao-ink);
     }
 
     &:disabled {
