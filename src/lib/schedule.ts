@@ -7,6 +7,8 @@ export interface NoticeChange {
   /** 통신문에 시각이 없으면 null. 보호자가 정해야 반영된다 */
   minute: Minute | null;
   reason: string;
+  /** 그렇게 읽은 통신문 문장 */
+  quote: string;
 }
 
 /** 요일별 교시와 하교 시각(일~토). 시연 학급의 예시 시간표다 */
@@ -44,8 +46,17 @@ export function careGap(date: string, changes = scheduleStore.get().changes): { 
   return day && PICKUP - day.minute >= 60 ? { from: day.minute, to: PICKUP } : null;
 }
 
-/** 통신문 읽기를 연결하기 전까지 쓰는 예시 결과 */
+/** 하교 시각으로 볼 수 있는 범위 */
+export const [EARLIEST, LATEST]: [Minute, Minute] = [11 * 60, 18 * 60];
+
+export function toMinute(time: string): Minute | null {
+  if (!/^\d{2}:\d{2}$/.test(time)) return null;
+  const minute = Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
+  return minute >= EARLIEST && minute <= LATEST ? minute : null;
+}
+
+/** 통신문을 읽을 키가 없을 때 쓰는 예시 결과 */
 export const SAMPLE_NOTICE: NoticeChange[] = [
-  { id: "1216", date: "2026-12-16", minute: 760, reason: "교직원 연수로 단축수업" },
-  { id: "1223", date: "2026-12-23", minute: null, reason: "「오전 수업」이라고만 적혀 있어요" },
+  { id: "1216", date: "2026-12-16", minute: 760, reason: "교직원 연수", quote: "교직원 연수로 12시 40분에 하교합니다." },
+  { id: "1223", date: "2026-12-23", minute: null, reason: "오전 수업", quote: "23일은 오전 수업만 합니다." },
 ];
