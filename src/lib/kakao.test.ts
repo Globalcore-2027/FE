@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { ALERT_TEXT, alertOf, canSend, claim, clearSent, hasFailed, isAlertKind, markDone, markFailed, MAX_TRIES, RETRY_MS, sentStore } from "./kakao";
+import { ALERT_TEXT, alertOf, canSend, claim, clearSent, finish, hasFailed, isAlertKind, markSeen, MAX_TRIES, RETRY_MS, sentStore } from "./kakao";
 import type { TodayResponse, TripStatus } from "./types";
 
 const today = (status: TripStatus, spot = "HOME") =>
@@ -30,34 +30,42 @@ it("도착 알림은 끌 수 있고 늦음은 끌 수 없다", () => {
 });
 
 it("보내는 중이거나 보낸 알림은 다시 맡지 않는다", async () => {
-  expect(await claim("a")).toBe(true);
-  expect(await claim("a")).toBe(false);
-  markDone("a");
+  const turn = await claim("a");
+  expect(turn).not.toBeNull();
+  expect(await claim("a")).toBeNull();
+  await finish("a", turn!, true);
   vi.advanceTimersByTime(RETRY_MS);
-  expect(await claim("a")).toBe(false);
+  expect(await claim("a")).toBeNull();
 });
 
 it("실패하면 간격을 두고 정해진 횟수까지만 다시 보낸다", async () => {
   for (let i = 0; i < MAX_TRIES; i++) {
-    expect(await claim("a")).toBe(true);
-    markFailed("a");
+    const turn = await claim("a");
+    expect(turn).not.toBeNull();
+    await finish("a", turn!, false);
     vi.advanceTimersByTime(RETRY_MS);
   }
-  expect(await claim("a")).toBe(false);
+  expect(await claim("a")).toBeNull();
   expect(hasFailed(sentStore.get().records)).toBe(true);
 });
 
 it("다시 보내 성공하면 실패 안내를 지운다", async () => {
-  await claim("a");
-  markFailed("a");
-  markDone("a");
+  await finish("a", (await claim("a"))!, false);
+  vi.advanceTimersByTime(RETRY_MS);
+  await finish("a", (await claim("a"))!, true);
   expect(hasFailed(sentStore.get().records)).toBe(false);
 });
 
-it("처음부터 다시 하면 알림도 다시 보낼 수 있다", async () => {
-  await claim("a");
-  clearSent();
+it("처음부터 다시 하면 예전 요청의 결과가 새 알림을 막지 않는다", async () => {
+  const turn = await claim("a");
+  await clearSent();
+  await finish("a", turn!, true);
   expect(canSend(sentStore.get().records.a, Date.now())).toBe(true);
+});
+
+it("보호자가 이미 본 일은 보내지 않는다", async () => {
+  await markSeen("a");
+  expect(await claim("a")).toBeNull();
 });
 
 it("정해 둔 종류만 받는다", () => {

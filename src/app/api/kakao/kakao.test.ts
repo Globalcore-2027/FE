@@ -74,6 +74,12 @@ it("친구의 이름과 보낼 때 쓸 값만 돌려준다", async () => {
   expect(await (await friends(get("/api/kakao/friends", cookie))).json()).toEqual({ friends: [{ uuid: "u1", name: "보호자" }] });
 });
 
+it("성공 응답을 읽지 못하면 친구가 없다고 하지 않고 실패로 알린다", async () => {
+  const cookie = cookiesOf(await connect());
+  kakao.mockResolvedValueOnce(new Response("깨진 응답"));
+  expect((await friends(get("/api/kakao/friends", cookie))).status).toBe(502);
+});
+
 it("정해 둔 글을 고른 친구에게 보낸다", async () => {
   const cookie = cookiesOf(await connect());
   kakao.mockResolvedValueOnce(json({ successful_receiver_uuids: ["u1"] }));
