@@ -6,6 +6,7 @@ import { describeToday } from "@/components/parent/describe";
 import TripTimeline from "@/components/parent/TripTimeline";
 import { formatDate, formatTime, josa } from "@/lib/format";
 import { useToday } from "@/lib/hooks";
+import { hasFailed, sentStore } from "@/lib/kakao";
 import { addDays, schoolDay, scheduleStore } from "@/lib/schedule";
 import { settingsStore } from "@/lib/settings";
 import { useStore } from "@/lib/useStore";
@@ -13,6 +14,7 @@ import { useStore } from "@/lib/useStore";
 export default function ParentTodayPage() {
   const { today, error } = useToday();
   const { childPhone } = useStore(settingsStore);
+  const { records } = useStore(sentStore);
   const { changes } = useStore(scheduleStore);
   if (!today) {
     return (
@@ -39,6 +41,12 @@ export default function ParentTodayPage() {
       {error && (
         <p className="p-notice" role="alert">
           연결이 끊겨 마지막으로 받은 내용이에요.
+        </p>
+      )}
+
+      {hasFailed(records) && (
+        <p className="p-notice" role="alert">
+          카카오톡을 보내지 못했어요. <Link href="/parent/me/kakao">연결 확인하기</Link>
         </p>
       )}
 
