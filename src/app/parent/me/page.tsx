@@ -4,12 +4,14 @@ import Link from "next/link";
 import { useState } from "react";
 import { ForwardIcon } from "@/components/common/Icons";
 import { useToday } from "@/lib/hooks";
+import { kakaoStore } from "@/lib/kakao";
 import { settingsStore, toPhone } from "@/lib/settings";
 import { useStore } from "@/lib/useStore";
 
 export default function MePage() {
   const { today } = useToday();
   const settings = useStore(settingsStore);
+  const { friend } = useStore(kakaoStore);
   const [failed, setFailed] = useState(false);
   const set: typeof settingsStore.set = (patch) => {
     const saved = settingsStore.set(patch);
@@ -58,7 +60,7 @@ export default function MePage() {
         </div>
       </section>
       <section>
-        <h2 className="p-group">늦음과 보안</h2>
+        <h2 className="p-group">알림과 보안</h2>
         <div className="p-form">
           <label>
             늦음으로 볼 시간
@@ -70,6 +72,13 @@ export default function MePage() {
               ))}
             </select>
           </label>
+          <Link href="/parent/me/kakao">
+            카카오톡 알림
+            <span>
+              {friend ? friend.name : "연결하기"}
+              <ForwardIcon />
+            </span>
+          </Link>
           <Link href="/pin?change=1">
             PIN 번호 정하기
             <ForwardIcon />

@@ -46,6 +46,11 @@
     background: var(--p-warn-soft);
     color: var(--p-warn-deep);
     font: var(--text-sub);
+
+    & a {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
   }
 
   .p-hero {
@@ -126,6 +131,16 @@
 
     &.is-dark {
       background: var(--gray-900);
+    }
+
+    &.is-kakao {
+      background: var(--kakao);
+      color: var(--kakao-ink);
+    }
+
+    &:disabled {
+      background: var(--gray-200);
+      color: var(--gray-500);
     }
 
     &:active {
@@ -743,6 +758,18 @@
       font: 500 1rem/1.5 var(--font-ui);
       text-align: end;
       text-align-last: end;
+    }
+
+    &.is-outlined {
+      border: 1px solid var(--gray-200);
+    }
+
+    & a > span {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      color: var(--gray-600);
+      font-weight: 500;
     }
 
     & ::placeholder {
