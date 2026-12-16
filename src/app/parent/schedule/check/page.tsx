@@ -5,27 +5,23 @@ import { useState } from "react";
 import { ArrowIcon } from "@/components/common/Icons";
 import SubHeader from "@/components/parent/SubHeader";
 import { formatDate, formatTime } from "@/lib/format";
-import { SAMPLE_NOTICE, schoolDay, scheduleStore } from "@/lib/schedule";
+import { noticeStore } from "@/lib/notice";
+import { EARLIEST, LATEST, schoolDay, scheduleStore, toMinute } from "@/lib/schedule";
 import type { Minute } from "@/lib/types";
-
-const [EARLIEST, LATEST] = [11 * 60, 18 * 60];
-
-/** 하교 시각으로 볼 수 있는 시각만 받는다 */
-function toMinute(time: string): Minute | null {
-  if (!/^\d{2}:\d{2}$/.test(time)) return null;
-  const minute = Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
-  return minute >= EARLIEST && minute <= LATEST ? minute : null;
-}
+import { useStore } from "@/lib/useStore";
 
 export default function ScheduleCheckPage() {
   const router = useRouter();
-  const [minutes, setMinutes] = useState<Record<string, Minute | null>>(() => Object.fromEntries(SAMPLE_NOTICE.map((c) => [c.id, c.minute])));
+  const { changes: found, isSample } = useStore(noticeStore);
+  /** 보호자가 정한 시각. 통신문에 시각이 없을 때만 쓴다 */
+  const [typed, setTyped] = useState<Record<string, Minute | null>>({});
   const [failed, setFailed] = useState(false);
-  const ready = SAMPLE_NOTICE.filter((c) => minutes[c.id] !== null);
+  const minuteOf = (c: (typeof found)[number]) => c.minute ?? typed[c.id] ?? null;
+  const ready = found.filter((c) => minuteOf(c) !== null);
 
   function save() {
     const changes = { ...scheduleStore.get().changes };
-    for (const c of ready) changes[c.date] = { minute: minutes[c.id]!, reason: c.minute === null ? "보호자가 정함" : "단축수업 · 확인함" };
+    for (const c of ready) changes[c.date] = { minute: minuteOf(c)!, reason: c.reason || "통신문에서 확인함" };
     if (scheduleStore.set({ changes })) router.push("/parent/schedule");
     else setFailed(true);
   }
@@ -36,13 +32,13 @@ export default function ScheduleCheckPage() {
       <div>
         <h2 className="p-title">이렇게 바뀌는 게 맞나요?</h2>
         <p className="p-desc">
-          지금은 예시 통신문의 결과예요.
+          {isSample ? "지금은 예시 통신문의 결과예요." : "AI가 읽은 내용이라 틀릴 수 있어요."}
           <br />
-          확인해야 일정에 들어가요.
+          통신문과 비교한 뒤 일정에 넣어 주세요.
         </p>
       </div>
       <ul className="p-changes">
-        {SAMPLE_NOTICE.map((c) => (
+        {found.map((c) => (
           <li key={c.id} data-check={c.minute === null}>
             <h3>
               {formatDate(c.date)}
@@ -55,11 +51,14 @@ export default function ScheduleCheckPage() {
                 <b>{formatTime(c.minute)}</b>
               </p>
             )}
-            <p>{c.reason}</p>
+            <p>
+              {c.reason}
+              <br />「{c.quote}」
+            </p>
             {c.minute === null && (
               <label className="p-field">
                 하교 시각
-                <input type="time" min={formatTime(EARLIEST)} max={formatTime(LATEST)} onChange={(e) => setMinutes({ ...minutes, [c.id]: toMinute(e.target.value) })} />
+                <input type="time" min={formatTime(EARLIEST)} max={formatTime(LATEST)} onChange={(e) => setTyped({ ...typed, [c.id]: toMinute(e.target.value) })} />
               </label>
             )}
           </li>
@@ -77,8 +76,8 @@ export default function ScheduleCheckPage() {
         <button type="button" className="p-text-button" onClick={() => router.push("/parent/schedule")}>
           반영하지 않기
         </button>
-        <button type="button" className="p-button" onClick={save}>
-          {ready.length < SAMPLE_NOTICE.length ? `${ready.length}건만 일정에 넣기` : "일정에 넣기"}
+        <button type="button" className="p-button" disabled={ready.length === 0} onClick={save}>
+          {ready.length > 0 && ready.length < found.length ? `${ready.length}건만 일정에 넣기` : "일정에 넣기"}
         </button>
       </div>
     </main>

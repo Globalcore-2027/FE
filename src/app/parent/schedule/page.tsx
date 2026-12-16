@@ -6,6 +6,7 @@ import { BackIcon, CameraIcon, ForwardIcon } from "@/components/common/Icons";
 import SubHeader from "@/components/parent/SubHeader";
 import { formatTime } from "@/lib/format";
 import { useToday } from "@/lib/hooks";
+import { readNotice } from "@/lib/notice";
 import { addDays, schoolDay, scheduleStore, weekStart } from "@/lib/schedule";
 import { useStore } from "@/lib/useStore";
 
@@ -18,12 +19,27 @@ export default function SchedulePage() {
   const { today } = useToday();
   const { changes } = useStore(scheduleStore);
   const [weeks, setWeeks] = useState(0);
+  const [reading, setReading] = useState(false);
+  const [problem, setProblem] = useState("");
   if (!today) return <main className="p-page is-tab" />;
 
   const now = today.clock.date;
   const start = addDays(weekStart(now), weeks * 7);
   const dates = DAYS.map((_, i) => addDays(start, i));
   const end = dates[6];
+
+  async function upload(input: HTMLInputElement) {
+    const file = input.files?.[0];
+    if (!file) return;
+    setProblem("");
+    setReading(true);
+    const message = await readNotice(file, now);
+    setReading(false);
+    // 같은 사진을 다시 골라도 알아차리게 비운다
+    input.value = "";
+    if (message) setProblem(message);
+    else router.push("/parent/schedule/check");
+  }
 
   return (
     <main className="p-page is-tab">
@@ -66,12 +82,23 @@ export default function SchedulePage() {
           })}
         </ul>
       </section>
-      <label className="p-button is-dark p-file">
-        <CameraIcon />
-        가정통신문 사진 올리기
-        {/* 통신문 읽기는 다음 작업에서 연결한다. 지금은 사진을 보내지 않고 예시 결과를 보여 준다 */}
-        <input type="file" accept="image/*" onChange={() => router.push("/parent/schedule/check")} />
-      </label>
+      {problem && (
+        <p className="p-notice" role="alert">
+          {problem}
+        </p>
+      )}
+      <div>
+        <label className="p-button is-dark p-file" aria-busy={reading}>
+          <CameraIcon />
+          <span aria-live="polite">{reading ? "통신문을 읽고 있어요" : "가정통신문 사진 올리기"}</span>
+          <input type="file" accept="image/*" disabled={reading} onChange={(e) => void upload(e.target)} />
+        </label>
+        <p className="p-desc">
+          사진은 OpenAI로 보내 읽어요. 여기에는 저장하지 않아요.
+          <br />
+          아이 이름이 보이면 가리고 찍어 주세요.
+        </p>
+      </div>
     </main>
   );
 }
