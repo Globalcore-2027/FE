@@ -427,8 +427,8 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    min-block-size: 76px;
-    padding: 14px 16px 14px 18px;
+    min-block-size: 67px;
+    padding: 12px var(--gutter);
     border-radius: var(--radius-list);
     background: var(--white);
 
@@ -825,22 +825,6 @@
       inset-block-start: 12px;
       inset-inline-start: 12px;
       background: var(--white);
-    }
-  }
-
-  /* 사진이 없으면 자리를 비워 두지 않는다 */
-  .p-centers__photo[data-empty="true"]:not(:has(.p-tag)) {
-    display: none;
-  }
-
-  .p-centers__photo[data-empty="true"]:has(.p-tag) {
-    aspect-ratio: auto;
-    padding: 16px 18px 0;
-    background: none;
-
-    & .p-tag {
-      position: static;
-      background: var(--p-green-soft);
     }
   }
 
@@ -1373,10 +1357,121 @@
    ListRow는 카드가 아니다. 모서리 0, 좌우 24, 위아래 12, 두 줄 높이 67.
    그래서 목록과 상태 묶음은 화면 폭 전체의 흰 띠로 두고, 회색 바탕은 묶음 사이 간격으로만 보인다. */
 @layer parts {
-  .p-page:not(.is-sub) :is(.p-list, .p-card-list, .p-form, .p-week, .p-centers),
+  /* 제목(ListHeader)과 목록을 한 흰 영역에 둔다. 회색은 영역 사이 간격으로만 보인다 */
+  .p-page:not(.is-sub) > section:has(> :is(.p-list, .p-card-list, .p-form, .p-week, .p-centers, .p-next)),
+  .p-page:not(.is-sub) > :is(.p-week, .p-form, .p-list) {
+    margin-inline: calc(-1 * var(--gutter));
+    padding: 20px var(--gutter) 8px;
+    background: var(--white);
+  }
+
+  .p-page:not(.is-sub) > section > :is(.p-list, .p-card-list, .p-form, .p-centers, .p-next),
   .p-page.is-sub :is(.p-form, .p-card-list, .p-sheet__options) {
     margin-inline: calc(-1 * var(--gutter));
     border-radius: 0;
+  }
+
+  .p-page:not(.is-sub) > section > :is(.p-section, .p-group) {
+    margin-block: 0 4px;
+  }
+
+  .p-page:not(.is-sub) > section > .p-group {
+    color: var(--gray-700);
+    font: var(--text-section);
+  }
+
+  /* 하굣길 단계: 왼쪽 점과 세로선 */
+  .p-steps-list {
+    padding-block: 4px;
+  }
+
+  .p-step {
+    position: relative;
+    display: flex;
+    gap: 16px;
+    min-block-size: 56px;
+    padding: 12px var(--gutter);
+  }
+
+  .p-step:not(:last-child)::before {
+    position: absolute;
+    inset-block: 34px -10px;
+    inset-inline-start: calc(var(--gutter) + 11px);
+    inline-size: 2px;
+    background: var(--gray-200);
+    content: "";
+  }
+
+  .p-step[data-state="PASSED"]:not(:last-child)::before {
+    background: var(--p-green);
+  }
+
+  .p-step__mark {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 24px;
+    block-size: 24px;
+    margin-block-start: 1px;
+    border: 2px solid var(--gray-200);
+    border-radius: var(--radius-full);
+    background: var(--white);
+    color: var(--white);
+    font-size: 0.75rem;
+
+    [data-state="PASSED"] > & {
+      border-color: var(--p-green);
+      background: var(--p-green);
+    }
+
+    [data-state="NEXT"] > & {
+      border: 7px solid var(--p-green);
+    }
+
+    [data-tone="late"] [data-state="NEXT"] > & {
+      border-color: var(--p-warn);
+    }
+  }
+
+  .p-step__text {
+    display: grid;
+    gap: 2px;
+
+    & small {
+      color: var(--gray-500);
+      font: var(--text-sub);
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  .p-step__name {
+    color: var(--gray-500);
+    font: 500 1.0625rem/1.5 var(--font-ui);
+
+    :is([data-state="PASSED"], [data-state="NEXT"]) > .p-step__text > & {
+      color: var(--gray-900);
+      font-weight: 700;
+    }
+  }
+
+  [data-state="NEXT"] .p-step__text small {
+    color: var(--p-green-deep);
+    font-weight: 700;
+  }
+
+  [data-tone="late"] [data-state="NEXT"] .p-step__text small {
+    color: var(--p-warn-deep);
+  }
+
+  /* 흰 영역 안의 칩은 회색으로 */
+  .p-kinds button {
+    background: var(--gray-100);
+  }
+
+  .p-sort select {
+    background: var(--gray-100);
   }
 
   /* 상태 카드는 카드로 둔다(모서리 20, 안쪽 20) */
@@ -1426,8 +1521,12 @@
     border-radius: 14px;
     background: var(--gray-100);
 
-    &[data-empty="true"]:not(:has(.p-tag)) {
-      display: block;
+    &[data-empty="true"] {
+      display: grid;
+      aspect-ratio: auto;
+      padding: 0;
+      background: var(--p-green-soft);
+      color: var(--p-green-deep);
     }
   }
 
@@ -1456,10 +1555,6 @@
   .p-sort select {
     min-block-size: 38px;
     font: 600 0.9375rem/1.4 var(--font-ui);
-  }
-
-  .p-kinds button {
-    background: var(--white);
   }
 
   .p-tag {
