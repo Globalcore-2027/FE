@@ -60,3 +60,24 @@ export const SAMPLE_NOTICE: NoticeChange[] = [
   { id: "1216", date: "2026-12-16", minute: 760, reason: "교직원 연수", quote: "교직원 연수로 12시 40분에 하교합니다." },
   { id: "1223", date: "2026-12-23", minute: null, reason: "오전 수업", quote: "23일은 오전 수업만 합니다." },
 ];
+
+/** 보호자가 고를 수 있는 바뀐 이유 */
+export const DISMISSAL_REASONS = ["단축수업", "현장체험학습", "방과후 수업", "기타"] as const;
+
+/** 시간표에 적힌 원래 하교 시각. 수업이 없는 날은 null */
+export const baseMinute = (date: string): Minute | null => WEEK[toDate(date).getUTCDay()]?.minute ?? null;
+
+/** 그날 하교 시각을 보호자가 직접 정한다. 원래 시각과 같으면 변경을 지운다. 저장하지 못하면 false */
+export function setDismissal(date: string, minute: Minute, reason: string): boolean {
+  const changes = { ...scheduleStore.get().changes };
+  if (minute === baseMinute(date)) delete changes[date];
+  else changes[date] = { minute, reason };
+  return scheduleStore.set({ changes });
+}
+
+/** 그날 변경을 지워 시간표 시각으로 되돌린다 */
+export function resetDismissal(date: string): boolean {
+  const changes = { ...scheduleStore.get().changes };
+  delete changes[date];
+  return scheduleStore.set({ changes });
+}
