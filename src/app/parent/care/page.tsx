@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ClockIcon, DownIcon, PhoneIcon, PinIcon, PlusIcon } from "@/components/common/Icons";
+import { ClockIcon, DownIcon, PeopleIcon, PhoneIcon, PinIcon, PlusIcon } from "@/components/common/Icons";
 import { careStore, findCenters, formatDistance, type FoundCenter } from "@/lib/care";
 import { formatDate, formatTime } from "@/lib/format";
 import { useToday } from "@/lib/hooks";
@@ -40,12 +40,14 @@ function CenterCard({ center, isSample }: { center: FoundCenter; isSample: boole
       <Link href={`/parent/care/${encodeURIComponent(center.id)}`}>
         <span className="p-centers__photo" data-empty={!photo}>
           {/* eslint-disable-next-line @next/next/no-img-element -- 검색 결과 썸네일이라 최적화 서버를 거치지 않는다 */}
-          {photo && <img src={photo.src} alt="" loading="lazy" referrerPolicy="no-referrer" />}
-          {center.self && <span className="p-tag is-green">기관 등록</span>}
+          {photo ? <img src={photo.src} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <PeopleIcon />}
         </span>
         <span className="p-centers__body">
           <span className="p-centers__head">
-            <strong>{center.name}</strong>
+            <strong>
+              {center.name}
+              {center.self && <span className="p-tag is-green">기관 등록</span>}
+            </strong>
             <span className="p-centers__distance">
               <PinIcon />
               {formatDistance(center.distanceM)}

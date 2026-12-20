@@ -162,8 +162,8 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    min-block-size: 53px;
-    padding: 12px 18px;
+    min-block-size: 56px;
+    padding: 12px var(--gutter);
   }
 
   .p-row__time {
@@ -365,8 +365,8 @@
       display: flex;
       align-items: center;
       gap: 12px;
-      min-block-size: 66px;
-      padding: 11px 18px;
+      min-block-size: 67px;
+      padding: 12px var(--gutter);
     }
 
     & > li:not(:last-child) {
@@ -607,7 +607,7 @@
 
     & h3 > span {
       padding: 3px 8px;
-      border-radius: 6px;
+      border-radius: 8px;
       background: var(--p-warn-soft);
       color: var(--p-warn-deep);
       font: var(--text-chip);
@@ -732,8 +732,8 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      min-block-size: 52px;
-      padding-inline: 18px;
+      min-block-size: 56px;
+      padding-inline: var(--gutter);
       color: var(--gray-700);
       font: var(--text-list);
       white-space: nowrap;
@@ -1218,7 +1218,7 @@
     margin: auto auto 0;
     padding: 24px var(--gutter) max(28px, env(safe-area-inset-bottom));
     border: 0;
-    border-radius: 24px 24px 0 0;
+    border-radius: 20px 20px 0 0;
     background: var(--white);
     color: var(--gray-900);
   }
@@ -1366,5 +1366,103 @@
       transform: translateY(24px);
       opacity: 0;
     }
+  }
+}
+
+/* ---------- TDS 맞춤 (tossmini-docs.toss.im에서 잰 값) ----------
+   ListRow는 카드가 아니다. 모서리 0, 좌우 24, 위아래 12, 두 줄 높이 67.
+   그래서 목록과 상태 묶음은 화면 폭 전체의 흰 띠로 두고, 회색 바탕은 묶음 사이 간격으로만 보인다. */
+@layer parts {
+  .p-page:not(.is-sub) :is(.p-list, .p-card-list, .p-form, .p-week, .p-centers),
+  .p-page.is-sub :is(.p-form, .p-card-list, .p-sheet__options) {
+    margin-inline: calc(-1 * var(--gutter));
+    border-radius: 0;
+  }
+
+  /* 상태 카드는 카드로 둔다(모서리 20, 안쪽 20) */
+  .p-page:not(.is-sub) .p-hero {
+    padding: 20px;
+  }
+
+  .p-form.is-outlined {
+    border: 0;
+  }
+
+  /* 누를 때만 옅은 회색을 안쪽에 깐다 */
+  :is(.p-card-list > li, .p-form > a, .p-centers li > a):active {
+    background: var(--gray-opacity-100);
+    opacity: 1;
+  }
+
+  /* 돌봄 목록: 왼쪽 사진(52, squircle)과 두세 줄 글 */
+  .p-centers {
+    gap: 0;
+    background: var(--white);
+
+    & li {
+      border-radius: 0;
+      background: none;
+    }
+
+    & li > a {
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+      padding: 12px var(--gutter);
+      overflow: visible;
+    }
+  }
+
+  .p-centers__photo {
+    display: grid;
+    place-items: center;
+    color: var(--gray-400);
+    font-size: 1.5rem;
+    flex: none;
+    inline-size: 52px;
+    block-size: 52px;
+    aspect-ratio: auto;
+    overflow: hidden;
+    border-radius: 14px;
+    background: var(--gray-100);
+
+    &[data-empty="true"]:not(:has(.p-tag)) {
+      display: block;
+    }
+  }
+
+  .p-centers__body {
+    flex: 1;
+    min-inline-size: 0;
+    gap: 2px;
+    padding: 0;
+  }
+
+  .p-centers li strong {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    color: var(--gray-700);
+    font: var(--text-card);
+  }
+
+  .p-centers__meta {
+    font: 400 0.875rem/1.5 var(--font-ui);
+  }
+
+  /* 칩과 정렬은 TDS medium 버튼 크기(38, 모서리 10) */
+  .p-kinds button,
+  .p-sort select {
+    min-block-size: 38px;
+    font: 600 0.9375rem/1.4 var(--font-ui);
+  }
+
+  .p-kinds button {
+    background: var(--white);
+  }
+
+  .p-tag {
+    border-radius: 8px;
   }
 }
