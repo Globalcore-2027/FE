@@ -2,13 +2,26 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { BackIcon, CameraIcon, ForwardIcon } from "@/components/common/Icons";
+import {
+  BackIcon,
+  CameraIcon,
+  DownIcon,
+  ForwardIcon,
+  UpIcon,
+} from "@/components/common/Icons";
 import DismissalSheet from "@/components/parent/DismissalSheet";
+import MonthCalendar from "@/components/parent/MonthCalendar";
 import SubHeader from "@/components/parent/SubHeader";
 import { formatTime } from "@/lib/format";
 import { useToday } from "@/lib/hooks";
 import { readNotice } from "@/lib/notice";
-import { addDays, schoolDay, scheduleStore, weekStart } from "@/lib/schedule";
+import {
+  addDays,
+  reasonTag,
+  schoolDay,
+  scheduleStore,
+  weekStart,
+} from "@/lib/schedule";
 import { useStore } from "@/lib/useStore";
 
 const DAYS = ["일", "월", "화", "수", "목", "금", "토"];
@@ -24,6 +37,8 @@ export default function SchedulePage() {
   const [problem, setProblem] = useState("");
   /** 하교 시각을 고치는 날 */
   const [editing, setEditing] = useState<string | null>(null);
+  /** 한 달 전체를 펼쳐 보는지 */
+  const [expanded, setExpanded] = useState(false);
   if (!today) return <main className="p-page is-tab" />;
 
   const now = today.clock.date;
@@ -47,30 +62,71 @@ export default function SchedulePage() {
   return (
     <main className="p-page is-tab">
       <SubHeader title="하교 일정" />
-      <section className="p-week" aria-label="주간 달력">
-        <div className="p-week__head">
-          <button type="button" className="p-icon-button" aria-label="지난주" onClick={() => setWeeks(weeks - 1)}>
-            <BackIcon />
-          </button>
-          <strong aria-live="polite">
-            {monthOf(start)}월 {dayOf(start)}일 ~ {monthOf(end) !== monthOf(start) && `${monthOf(end)}월 `}
-            {dayOf(end)}일
-          </strong>
-          <button type="button" className="p-icon-button" aria-label="다음 주" onClick={() => setWeeks(weeks + 1)}>
-            <ForwardIcon />
-          </button>
-        </div>
-        <ol>
-          {dates.map((date, i) => (
-            <li key={date} data-off={schoolDay(date, changes) === null} data-changed={changes[date] !== undefined} aria-current={date === now ? "date" : undefined}>
-              {DAYS[i]}
-              <b>{dayOf(date)}</b>
-            </li>
-          ))}
-        </ol>
+      <section
+        className="p-week"
+        aria-label={expanded ? "한 달 달력" : "주간 달력"}
+      >
+        {expanded ? (
+          <MonthCalendar today={now} changes={changes} onPick={setEditing} />
+        ) : (
+          <>
+            <div className="p-week__head">
+              <button
+                type="button"
+                className="p-icon-button"
+                aria-label="지난주"
+                onClick={() => setWeeks(weeks - 1)}
+              >
+                <BackIcon />
+              </button>
+              <strong aria-live="polite">
+                {monthOf(start)}월 {dayOf(start)}일 ~{" "}
+                {monthOf(end) !== monthOf(start) && `${monthOf(end)}월 `}
+                {dayOf(end)}일
+              </strong>
+              <button
+                type="button"
+                className="p-icon-button"
+                aria-label="다음 주"
+                onClick={() => setWeeks(weeks + 1)}
+              >
+                <ForwardIcon />
+              </button>
+            </div>
+            <ol>
+              {dates.map((date, i) => (
+                <li
+                  key={date}
+                  data-off={schoolDay(date, changes) === null}
+                  data-changed={changes[date] !== undefined}
+                  aria-current={date === now ? "date" : undefined}
+                >
+                  {DAYS[i]}
+                  <b>{dayOf(date)}</b>
+                  {changes[date] && (
+                    <span className="p-month__tag">
+                      {reasonTag(changes[date].reason)}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </>
+        )}
+        <button
+          type="button"
+          className="p-week__toggle"
+          aria-expanded={expanded}
+          onClick={() => setExpanded(!expanded)}
+        >
+          {expanded ? "접기" : "전체 보기"}
+          {expanded ? <UpIcon /> : <DownIcon />}
+        </button>
       </section>
       <section>
-        <h2 className="p-section">{weeks === 0 ? "이번 주 하교 시각" : "하교 시각"}</h2>
+        <h2 className="p-section">
+          {weeks === 0 ? "이번 주 하교 시각" : "하교 시각"}
+        </h2>
         <p className="p-desc">시각을 누르면 그날만 바꿀 수 있어요.</p>
         <ul className="p-list">
           {dates.map((date, i) => {
@@ -78,9 +134,18 @@ export default function SchedulePage() {
             if (!day) return null;
             return (
               <li key={date}>
-                <button type="button" className="p-row p-row--edit" data-changed={day.change !== null} aria-label={`${DAYS[i]}요일 하교 시각 ${formatTime(day.minute)}, 고치기`} onClick={() => setEditing(date)}>
+                <button
+                  type="button"
+                  className="p-row p-row--edit"
+                  data-changed={day.change !== null}
+                  aria-label={`${DAYS[i]}요일 하교 시각 ${formatTime(day.minute)}, 고치기`}
+                  onClick={() => setEditing(date)}
+                >
                   <span className="p-row__day">{DAYS[i]}</span>
-                  <span className="p-row__note is-left">{day.change ?? `${date === now ? "오늘 · " : ""}${day.lesson}`}</span>
+                  <span className="p-row__note is-left">
+                    {day.change ??
+                      `${date === now ? "오늘 · " : ""}${day.lesson}`}
+                  </span>
                   <b>{formatTime(day.minute)}</b>
                   <ForwardIcon />
                 </button>
@@ -106,8 +171,15 @@ export default function SchedulePage() {
       <div>
         <label className="p-button is-dark p-file" aria-busy={reading}>
           <CameraIcon />
-          <span aria-live="polite">{reading ? "통신문을 읽고 있어요" : "가정통신문 사진 올리기"}</span>
-          <input type="file" accept="image/*" disabled={reading} onChange={(e) => void upload(e.target)} />
+          <span aria-live="polite">
+            {reading ? "통신문을 읽고 있어요" : "가정통신문 사진 올리기"}
+          </span>
+          <input
+            type="file"
+            accept="image/*"
+            disabled={reading}
+            onChange={(e) => void upload(e.target)}
+          />
         </label>
         <p className="p-desc">
           사진은 OpenAI로 보내 읽어요. 여기에는 저장하지 않아요.
