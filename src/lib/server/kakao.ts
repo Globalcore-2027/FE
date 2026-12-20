@@ -79,14 +79,17 @@ export async function freshSession(keys: KakaoKeys, session: KakaoSession): Prom
   return { access: body.access_token, refresh: body.refresh_token ?? session.refresh, expiresAt: Date.now() + body.expires_in * 1000 };
 }
 
-/** 나에게 보내기와, 이 앱에 함께 등록되고 친구 목록 제공에 동의한 카카오톡 친구 */
-export async function listFriends({ access }: KakaoSession): Promise<KakaoFriend[]> {
+/** 친구 목록 권한이 없을 때 카카오가 주는 코드. 기능 꺼짐(-3), 권한 없음(-5), 사용자 미동의(-402) */
+const NO_FRIENDS_PERMISSION = ["-3", "-5", "-402"];
+
+/** 나에게 보내기와, 이 앱에 함께 등록되고 친구 목록 제공에 동의한 카카오톡 친구. limited면 친구 목록을 읽지 못한 것이다 */
+export async function listFriends({ access }: KakaoSession): Promise<{ friends: KakaoFriend[]; limited: boolean }> {
   try {
     const body = await call<{ elements?: { uuid: string; profile_nickname?: string }[] }>(`${TALK}?limit=100`, { headers: { Authorization: `Bearer ${access}` } });
-    return [SELF, ...(body.elements ?? []).map((f) => ({ uuid: f.uuid, name: f.profile_nickname ?? "이름 없는 친구" }))];
+    return { friends: [SELF, ...(body.elements ?? []).map((f) => ({ uuid: f.uuid, name: f.profile_nickname ?? "이름 없는 친구" }))], limited: false };
   } catch (e) {
-    // 친구 목록 권한(403)을 받기 전에는 나에게 보내기만 쓴다
-    if (e instanceof KakaoError && e.status === 403) return [SELF];
+    // 친구 목록 권한을 받기 전에는 나에게 보내기만 쓴다. 앱 정지 같은 다른 거절은 그대로 알린다
+    if (e instanceof KakaoError && e.status === 403 && NO_FRIENDS_PERMISSION.includes(e.code)) return { friends: [SELF], limited: true };
     throw e;
   }
 }
