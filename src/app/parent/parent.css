@@ -357,8 +357,9 @@
   }
 
   .p-card-list {
-    border: 1px solid var(--gray-200);
-    border-radius: var(--radius-card);
+    overflow: hidden;
+    border-radius: var(--radius-list);
+    background: var(--white);
 
     & > li {
       display: flex;
@@ -926,7 +927,7 @@
     & select {
       min-block-size: 40px;
       padding-inline: 14px 34px;
-      border: 1px solid var(--gray-200);
+      border: 0;
       border-radius: 10px;
       background: var(--white);
       color: var(--gray-600);
@@ -1243,9 +1244,10 @@
     }
   }
 
+  /* TDS 바텀시트 목록: 테두리 없는 줄, 고르면 진한 초록 글자와 체크 */
   .p-sheet__options {
     display: grid;
-    gap: 10px;
+    margin-inline: calc(-1 * var(--gutter));
 
     & button {
       display: flex;
@@ -1253,30 +1255,29 @@
       justify-content: space-between;
       inline-size: 100%;
       min-block-size: 56px;
-      padding-inline: 18px;
-      border-radius: var(--radius-card);
-      box-shadow: inset 0 0 0 1px var(--gray-200);
+      padding-inline: var(--gutter);
       color: var(--gray-700);
-      font: var(--text-list);
+      font: var(--text-card);
+      font-weight: 500;
+    }
+
+    & button:active {
+      background: var(--gray-50);
     }
 
     & button[aria-pressed="true"] {
-      background: var(--p-green-soft);
-      box-shadow: inset 0 0 0 1.5px var(--p-green);
-      color: var(--gray-900);
+      color: var(--p-green-deep);
+      font-weight: 700;
     }
   }
 
   .p-radio {
     inline-size: 22px;
     block-size: 22px;
-    border-radius: var(--radius-full);
-    box-shadow: inset 0 0 0 1.5px var(--gray-200);
+    color: transparent;
 
     [aria-pressed="true"] > & {
-      box-shadow:
-        inset 0 0 0 6px var(--p-green),
-        inset 0 0 0 11px var(--white);
+      color: var(--p-green-deep);
     }
   }
 
@@ -1348,9 +1349,9 @@
     margin-block-start: auto;
   }
 
+  /* TDS weak 버튼: 테두리 없이 옅게 채운다 */
   .p-button.is-line {
-    background: var(--white);
-    box-shadow: inset 0 0 0 1px var(--gray-200);
+    background: var(--gray-opacity-100);
     color: var(--gray-700);
   }
 

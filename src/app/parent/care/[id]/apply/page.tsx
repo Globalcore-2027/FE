@@ -2,7 +2,7 @@
 
 import { useParams, useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { CloseIcon, DownIcon, PhoneIcon } from "@/components/common/Icons";
+import { CheckIcon, CloseIcon, DownIcon, PhoneIcon } from "@/components/common/Icons";
 import SubHeader from "@/components/parent/SubHeader";
 import { careStore, REQUEST_TYPES, type RequestType } from "@/lib/care";
 import { useToday } from "@/lib/hooks";
@@ -107,7 +107,9 @@ export default function CareApplyPage() {
             <li key={t}>
               <button type="button" aria-pressed={type === t} onClick={() => choose(t)} autoFocus={type === t}>
                 {t}
-                <span className="p-radio" aria-hidden="true" />
+                <span className="p-radio" aria-hidden="true">
+                  <CheckIcon />
+                </span>
               </button>
             </li>
           ))}
