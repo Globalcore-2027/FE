@@ -6,6 +6,7 @@ import { clearSent } from "./kakao";
 import { GOAL, routeStore, spotsOf, walkMinutes } from "./route";
 import { scheduleStore, schoolDay } from "./schedule";
 import { settingsStore } from "./settings";
+import { promiseTextOf, rewardOf } from "./rewards";
 import type { Character, Clock, ClockPatch, Minute, PassMethod, PassRequest, PassResult, TodayResponse, TripSpot, TripStatus } from "./types";
 
 const KEY = "saferoute-mock";
@@ -90,8 +91,15 @@ function toToday(state: MockState): TodayResponse {
     dismissal: { minute: dismissalToday(), source: scheduleStore.get().changes[TODAY] ? "NOTICE" : "NEIS" },
     trip: { status, spots, expected, lastSignalSecAgo },
     points: { today, total: PAST_POINTS + today },
-    promise: settings.promiseText ? { text: settings.promiseText, goal: settings.promiseGoal } : null,
+    promise: promiseOf(settings),
   };
+}
+
+/** 동네 보상을 골랐으면 그 보상을, 아니면 가족끼리 정한 약속을 쓴다 */
+function promiseOf(settings: ReturnType<typeof settingsStore.get>) {
+  const reward = rewardOf(settings.promiseRewardId);
+  if (reward) return { text: promiseTextOf(reward), goal: reward.stars };
+  return settings.promiseText ? { text: settings.promiseText, goal: settings.promiseGoal } : null;
 }
 
 export const mockApi = {

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { ForwardIcon } from "@/components/common/Icons";
 import { useToday } from "@/lib/hooks";
 import { kakaoStore } from "@/lib/kakao";
+import { rewardOf } from "@/lib/rewards";
 import { settingsStore, toPhone } from "@/lib/settings";
 import { useStore } from "@/lib/useStore";
 
@@ -12,6 +13,7 @@ export default function MePage() {
   const { today } = useToday();
   const settings = useStore(settingsStore);
   const { friend } = useStore(kakaoStore);
+  const reward = rewardOf(settings.promiseRewardId);
   const [failed, setFailed] = useState(false);
   const set: typeof settingsStore.set = (patch) => {
     const saved = settingsStore.set(patch);
@@ -43,20 +45,13 @@ export default function MePage() {
       <section>
         <h2 className="p-group">별 약속</h2>
         <div className="p-form">
-          <label>
-            약속
-            <input type="text" maxLength={20} placeholder="주말에 도서관 가기" value={settings.promiseText} onChange={(e) => set({ promiseText: e.target.value })} />
-          </label>
-          <label>
-            모을 별
-            <select value={settings.promiseGoal} onChange={(e) => set({ promiseGoal: Number(e.target.value) })}>
-              {[100, 200, 300, 500].map((n) => (
-                <option key={n} value={n}>
-                  {n}개
-                </option>
-              ))}
-            </select>
-          </label>
+          <Link href="/parent/me/reward">
+            {reward ? reward.partner : "가족 약속"}
+            <span>
+              {reward ? reward.title : settings.promiseText || "정하기"}
+              <ForwardIcon />
+            </span>
+          </Link>
         </div>
       </section>
       <section>
