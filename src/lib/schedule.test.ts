@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { careGap, schoolDay, weekStart } from "./schedule";
+import { describe, expect, it, vi } from "vitest";
+import { baseMinute, careGap, resetDismissal, schoolDay, scheduleStore, setDismissal, weekStart } from "./schedule";
 
 const changed = { "2026-12-16": { minute: 760, reason: "단축수업" } };
 
@@ -20,5 +20,25 @@ describe("schedule", () => {
 
   it("주는 일요일에 시작한다", () => {
     expect(weekStart("2026-12-15")).toBe("2026-12-13");
+  });
+});
+
+describe("하교 시각 직접 고치기", () => {
+  const saved = new Map<string, string>();
+  vi.stubGlobal("localStorage", { getItem: (k: string) => saved.get(k) ?? null, setItem: (k: string, v: string) => saved.set(k, v) });
+  vi.stubGlobal("window", { addEventListener: () => {}, removeEventListener: () => {} });
+
+  it("고친 시각과 이유를 저장하고, 원래대로 되돌린다", () => {
+    expect(setDismissal("2026-12-17", 760, "현장체험학습")).toBe(true);
+    expect(schoolDay("2026-12-17", scheduleStore.get().changes)).toMatchObject({ minute: 760, change: "현장체험학습" });
+    expect(resetDismissal("2026-12-17")).toBe(true);
+    expect(scheduleStore.get().changes["2026-12-17"]).toBeUndefined();
+  });
+
+  it("원래 시각과 같게 고치면 변경으로 남기지 않는다", () => {
+    setDismissal("2026-12-18", 790, "단축수업");
+    setDismissal("2026-12-18", baseMinute("2026-12-18")!, "기타");
+    expect(scheduleStore.get().changes["2026-12-18"]).toBeUndefined();
+    expect(baseMinute("2026-12-19")).toBeNull();
   });
 });

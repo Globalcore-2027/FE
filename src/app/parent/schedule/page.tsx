@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { BackIcon, CameraIcon, ForwardIcon } from "@/components/common/Icons";
+import DismissalSheet from "@/components/parent/DismissalSheet";
 import SubHeader from "@/components/parent/SubHeader";
 import { formatTime } from "@/lib/format";
 import { useToday } from "@/lib/hooks";
@@ -21,6 +22,8 @@ export default function SchedulePage() {
   const [weeks, setWeeks] = useState(0);
   const [reading, setReading] = useState(false);
   const [problem, setProblem] = useState("");
+  /** 하교 시각을 고치는 날 */
+  const [editing, setEditing] = useState<string | null>(null);
   if (!today) return <main className="p-page is-tab" />;
 
   const now = today.clock.date;
@@ -68,20 +71,33 @@ export default function SchedulePage() {
       </section>
       <section>
         <h2 className="p-section">{weeks === 0 ? "이번 주 하교 시각" : "하교 시각"}</h2>
+        <p className="p-desc">시각을 누르면 그날만 바꿀 수 있어요.</p>
         <ul className="p-list">
           {dates.map((date, i) => {
             const day = schoolDay(date, changes);
             if (!day) return null;
             return (
-              <li key={date} className="p-row" data-changed={day.change !== null}>
-                <span className="p-row__day">{DAYS[i]}</span>
-                <span className="p-row__note is-left">{day.change ?? `${date === now ? "오늘 · " : ""}${day.lesson}`}</span>
-                <b>{formatTime(day.minute)}</b>
+              <li key={date}>
+                <button type="button" className="p-row p-row--edit" data-changed={day.change !== null} aria-label={`${DAYS[i]}요일 하교 시각 ${formatTime(day.minute)}, 고치기`} onClick={() => setEditing(date)}>
+                  <span className="p-row__day">{DAYS[i]}</span>
+                  <span className="p-row__note is-left">{day.change ?? `${date === now ? "오늘 · " : ""}${day.lesson}`}</span>
+                  <b>{formatTime(day.minute)}</b>
+                  <ForwardIcon />
+                </button>
               </li>
             );
           })}
         </ul>
       </section>
+      {editing && (
+        <DismissalSheet
+          key={editing}
+          date={editing}
+          minute={schoolDay(editing, changes)?.minute ?? 0}
+          reason={changes[editing]?.reason ?? null}
+          onClose={() => setEditing(null)}
+        />
+      )}
       {problem && (
         <p className="p-notice" role="alert">
           {problem}
