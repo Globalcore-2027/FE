@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ForwardIcon } from "@/components/common/Icons";
-import RouteMap from "@/components/parent/RouteMap";
+import KakaoRouteMap from "@/components/parent/KakaoRouteMap";
 import SubHeader from "@/components/parent/SubHeader";
 import { useToday } from "@/lib/hooks";
 import { ROUTE_OPTIONS, routeMinutes, routeStore } from "@/lib/route";
@@ -43,7 +43,7 @@ export default function RoutePage() {
           처음에는 아이와 함께 걸어 보세요.
         </p>
       </div>
-      <RouteMap codes={isSaved ? saved.codes : current.codes} others={ROUTE_OPTIONS.filter((r) => r.id !== current.id).map((r) => r.codes)} />
+      <KakaoRouteMap codes={isSaved ? saved.codes : current.codes} others={ROUTE_OPTIONS.filter((r) => r.id !== current.id).map((r) => r.codes)} />
       <fieldset className="p-options">
         <legend className="visually-hidden">추천 길</legend>
         {ROUTE_OPTIONS.map((r) => (
