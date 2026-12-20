@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import SubHeader from "@/components/parent/SubHeader";
 import { useToday } from "@/lib/hooks";
-import { alertOf, kakaoStore, markSeen, type KakaoFriend } from "@/lib/kakao";
+import { alertOf, kakaoStore, markSeen, SELF, type KakaoFriend } from "@/lib/kakao";
 import { disconnect, getFriends, postAlert } from "@/lib/kakaoApi";
 import { settingsStore } from "@/lib/settings";
 import { useStore } from "@/lib/useStore";
@@ -64,7 +64,8 @@ function KakaoSettings() {
     setSending(true);
     const res = await postAlert("TEST", friend.uuid);
     setSending(false);
-    setNote(res.ok ? `${friend.name}님에게 보냈어요. 카카오톡을 확인해 주세요.` : res.message);
+    const sentTo = friend.uuid === SELF.uuid ? "카카오톡 나와의 채팅으로" : `${friend.name}님에게`;
+    setNote(res.ok ? `${sentTo} 보냈어요. 카카오톡을 확인해 주세요.` : res.message);
     if (!res.ok && res.status === 401) void load(false);
   }
 
