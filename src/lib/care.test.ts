@@ -61,3 +61,12 @@ it("카카오맵 기관을 기준으로 두고 공공데이터의 같은 곳에�
   expect(merged[1].hoursKnown).toBe(false);
   expect(findCenters([merged[1]], gap, places, none)[0].coversAll).toBe(false);
 });
+
+it("이름이 달라도 가깝고 종류가 같으면 한 곳으로 합친다", () => {
+  const publicCenter = { ...SAMPLE_CENTERS[0], id: "p1", name: "성북5호점 우리동네키움센터(정릉2동)", kind: "우리동네키움센터", lat: 37.6, lng: 127.01 };
+  const near = { id: "k1", name: "우리동네키움센터 성북5호점", kind: "우리동네키움센터", phone: "02-1", address: "", lat: 37.6005, lng: 127.0101, url: "" };
+  const otherKind = { ...near, id: "k2", name: "행복한지역아동센터", kind: "지역아동센터" };
+  const merged = withPlaces([publicCenter], [near, otherKind]);
+  expect(merged.map((c) => c.id)).toEqual(["p1", "k2"]);
+  expect(merged[0].phone).toBe("02-1");
+});
