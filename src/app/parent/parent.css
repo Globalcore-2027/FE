@@ -576,15 +576,6 @@
       color: var(--white);
     }
 
-    & [data-changed="true"]::after {
-      content: "";
-      position: absolute;
-      inset-block-end: -7px;
-      inline-size: 5px;
-      block-size: 5px;
-      border-radius: 50%;
-      background: var(--p-warn);
-    }
   }
 
   .p-week__head {
@@ -1833,5 +1824,149 @@
 
   .p-care__count {
     scroll-margin-block-start: 16px;
+  }
+}
+
+@layer parts {
+  /* 하교 시각 줄을 눌러 고친다 */
+  .p-row--edit {
+    inline-size: 100%;
+    text-align: start;
+
+    & > svg {
+      flex: none;
+      margin-inline-start: -4px;
+      color: var(--gray-400);
+      font-size: 1rem;
+    }
+
+    &:active {
+      background: var(--gray-opacity-100);
+    }
+  }
+
+  .p-sheet .p-lines {
+    margin-block-end: 16px;
+  }
+
+  .p-sheet__label {
+    margin-block: 4px 0;
+  }
+
+  .p-sheet .p-done__actions {
+    margin-block-start: 16px;
+  }
+}
+
+/* ---------- 하교 달력 전체 보기 (당당 달력 구성) ---------- */
+@layer parts {
+  .p-month__tag {
+    display: inline-block;
+    padding: 1px 5px;
+    border-radius: 6px;
+    background: var(--p-warn-soft);
+    color: var(--p-warn-deep);
+    font: 700 0.625rem/1.4 var(--font-ui);
+    white-space: nowrap;
+  }
+
+  .p-month__days,
+  .p-month__grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    text-align: center;
+  }
+
+  .p-month__days {
+    margin-block: 10px 4px;
+    color: var(--gray-500);
+    font: 500 0.75rem/1.5 var(--font-ui);
+  }
+
+  .p-month__grid {
+    row-gap: 4px;
+
+    & li {
+      min-block-size: 56px;
+    }
+
+    & button {
+      display: grid;
+      justify-items: center;
+      align-content: start;
+      gap: 2px;
+      inline-size: 100%;
+      min-block-size: 56px;
+      padding-block-start: 2px;
+      border-radius: 12px;
+    }
+
+    & button:not(:disabled):active {
+      background: var(--gray-opacity-100);
+    }
+
+    & b {
+      display: grid;
+      place-items: center;
+      inline-size: 34px;
+      block-size: 34px;
+      border-radius: var(--radius-full);
+      color: var(--gray-900);
+      font: 600 0.9375rem/1 var(--font-ui);
+      font-variant-numeric: tabular-nums;
+    }
+
+    & [data-off="true"] b {
+      color: var(--gray-400);
+    }
+
+    & [aria-current] b {
+      background: var(--p-green);
+      color: var(--white);
+    }
+  }
+
+  .p-month__legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    margin-block-start: 8px;
+    color: var(--gray-500);
+    font: var(--text-sub);
+
+    & > span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    & .is-today {
+      inline-size: 8px;
+      block-size: 8px;
+      border-radius: var(--radius-full);
+      background: var(--p-green);
+    }
+  }
+
+  /* 전체 보기, 접기: 가운데 작은 칩 */
+  .p-week__toggle {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    margin: 12px auto 0;
+    min-block-size: 32px;
+    padding-inline: 12px 8px;
+    border-radius: var(--radius-full);
+    background: var(--gray-100);
+    color: var(--gray-600);
+    font: 600 0.8125rem/1 var(--font-ui);
+
+    & svg {
+      font-size: 1rem;
+    }
+  }
+
+  .p-week li .p-month__tag {
+    margin-block-start: -2px;
   }
 }
