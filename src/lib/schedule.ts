@@ -81,3 +81,23 @@ export function resetDismissal(date: string): boolean {
   delete changes[date];
   return scheduleStore.set({ changes });
 }
+
+/** 달력 칸에 붙이는 짧은 이유. 「현장체험학습」은 「현장체험」처럼 칸에 들어가게 줄인다 */
+export function reasonTag(reason: string): string {
+  if (reason.includes("현장체험")) return "현장체험";
+  if (reason.includes("단축")) return "단축";
+  if (reason.includes("방과후")) return "방과후";
+  if (reason.includes("연수")) return "연수";
+  if (reason.includes("방학")) return "방학식";
+  return "변경";
+}
+
+/** 그 달 달력 칸. 앞뒤 빈칸은 null로 채워 일요일부터 시작한다 */
+export function monthCells(year: number, month: number): (string | null)[] {
+  const first = new Date(Date.UTC(year, month - 1, 1));
+  const days = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const cells: (string | null)[] = Array.from({ length: first.getUTCDay() }, () => null);
+  for (let d = 1; d <= days; d++) cells.push(`${year}-${String(month).padStart(2, "0")}-${String(d).padStart(2, "0")}`);
+  while (cells.length % 7) cells.push(null);
+  return cells;
+}
