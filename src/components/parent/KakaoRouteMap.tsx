@@ -43,6 +43,17 @@ function loadKakao(key: string): Promise<KakaoMaps> {
   return loading;
 }
 
+/** 거점 코드 순서대로 실제 보행 길을 받는다. 실패하면 null */
+async function walkingPath(codes: string[]): Promise<[number, number][] | null> {
+  try {
+    const res = await fetch(`/api/route/path?codes=${codes.map(encodeURIComponent).join(",")}`);
+    if (!res.ok) return null;
+    return ((await res.json()) as { path: [number, number][] }).path;
+  } catch {
+    return null;
+  }
+}
+
 const token = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
 /** 거점 점과 이름표. 색은 CSS 클래스로 정한다 */
@@ -74,10 +85,17 @@ export default function KakaoRouteMap({ codes, others }: { codes: string[]; othe
         const map = new maps.Map(el, { center: at(main[0]), level: 4 });
         const bounds = new maps.LatLngBounds();
         lines.flat().forEach((s) => bounds.extend(at(s)));
-        lines.slice(1).forEach((line) => new maps.Polyline({ map, path: line.map(at), strokeWeight: 5, strokeColor: token("--gray-400"), strokeOpacity: 0.9 }));
-        new maps.Polyline({ map, path: main.map(at), strokeWeight: 7, strokeColor: token("--p-green"), strokeOpacity: 1, zIndex: 2 });
         main.forEach((s, i) => new maps.CustomOverlay({ map, position: at(s), content: marker(s, i === 0 || i === main.length - 1), yAnchor: 0.5, zIndex: 3 }));
         map.setBounds(bounds, 40, 40, 40, 40);
+        // 실제 보행 길을 받아 그린다. 받지 못하면 거점 사이를 직선으로 잇는다
+        const draw = async (line: Spot[], main: boolean) => {
+          const walked = await walkingPath(line.map((s) => s.code));
+          if (!alive) return;
+          const path = walked ? walked.map(([lat, lng]) => new maps.LatLng(lat, lng)) : line.map(at);
+          new maps.Polyline({ map, path, strokeWeight: main ? 7 : 5, strokeColor: token(main ? "--p-green" : "--gray-400"), strokeOpacity: main ? 1 : 0.9, zIndex: main ? 2 : 1 });
+        };
+        lines.slice(1).forEach((line) => void draw(line, false));
+        void draw(main, true);
       })
       .catch(() => alive && setFailed(true));
     return () => {
