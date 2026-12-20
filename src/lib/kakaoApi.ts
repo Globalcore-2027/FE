@@ -14,7 +14,7 @@ async function call<T>(path: string, init?: RequestInit): Promise<Result<T>> {
   }
 }
 
-export const getFriends = () => call<{ friends: KakaoFriend[] }>("friends");
+export const getFriends = () => call<{ friends: KakaoFriend[]; limited: boolean }>("friends");
 export const disconnect = () => call<null>("friends", { method: "DELETE" });
 export const postAlert = (kind: AlertKind, to: string) =>
   call<{ sent: boolean }>("send", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind, to }) });

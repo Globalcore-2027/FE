@@ -6,6 +6,9 @@ export interface KakaoFriend {
   name: string;
 }
 
+/** 로그인한 카카오 계정의 나와의 채팅. 친구 목록 권한이 없어도 보낼 수 있다 */
+export const SELF: KakaoFriend = { uuid: "me", name: "나에게 보내기" };
+
 /** 카카오톡에 그대로 보이는 글. 잠금 화면에도 뜨므로 아이 이름과 장소를 넣지 않는다 */
 export const ALERT_TEXT = {
   LATE: "하굣길이 예상보다 늦어지고 있어요.\n지금 확인해 주세요.",
