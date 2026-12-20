@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { ClockIcon, DownIcon, PeopleIcon, PhoneIcon, PinIcon, PlusIcon } from "@/components/common/Icons";
+import { useRef, useState } from "react";
+import { BackIcon, ClockIcon, DownIcon, ForwardIcon, PeopleIcon, PhoneIcon, PinIcon, PlusIcon } from "@/components/common/Icons";
 import { careStore, findCenters, formatDistance, type FoundCenter } from "@/lib/care";
 import { formatDate, formatTime } from "@/lib/format";
 import { useToday } from "@/lib/hooks";
@@ -24,8 +24,14 @@ type Sort = keyof typeof SORTS;
 
 const ALL_DAY = { from: 0, to: 24 * 60 };
 const NO_FILTER = { dropIn: false, free: false, near: false };
-/** 처음에는 가까운 곳부터 이만큼만 보여 준다 */
-const FIRST = 6;
+/** 한 페이지에 보여 줄 기관 수 */
+const PAGE_SIZE = 8;
+
+/** 지금 페이지 둘레의 번호만 보여 준다. 화면 폭에 다섯 개까지 */
+function pageNumbers(page: number, count: number) {
+  const start = Math.max(1, Math.min(page - 2, count - 4));
+  return Array.from({ length: Math.min(5, count) }, (_, i) => start + i);
+}
 
 function duration(minutes: number) {
   const h = Math.floor(minutes / 60);
@@ -78,7 +84,8 @@ export default function CarePage() {
   const { changes } = useStore(scheduleStore);
   const loaded = useAllCenters(DISTRICT);
   const { requests } = useStore(careStore);
-  const [showAll, setShowAll] = useState(false);
+  const [page, setPage] = useState(1);
+  const listTop = useRef<HTMLHeadingElement>(null);
   const [kind, setKind] = useState<string>("");
   const [sort, setSort] = useState<Sort>("distance");
   if (!today) return <main className="p-page is-tab" />;
@@ -89,7 +96,15 @@ export default function CarePage() {
   const centers = found
     .filter((c) => !kind || c.kind.includes(kind) || c.name.includes(kind))
     .sort((a, b) => (sort === "dropIn" ? Number(b.dropIn === "YES") - Number(a.dropIn === "YES") : 0) || a.distanceM - b.distanceM);
-  const shown = showAll ? centers : centers.slice(0, FIRST);
+  const pageCount = Math.max(1, Math.ceil(centers.length / PAGE_SIZE));
+  const current = Math.min(page, pageCount);
+  const shown = centers.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
+
+  function go(next: number) {
+    setPage(next);
+    // 새 페이지의 첫 기관부터 보이게 목록 제목으로 올린다
+    listTop.current?.scrollIntoView({ block: "start" });
+  }
 
   return (
     <main className="p-page is-tab p-care">
@@ -116,7 +131,7 @@ export default function CarePage() {
       </section>
       <section aria-labelledby="care-count">
         <div className="p-care__bar">
-          <h2 id="care-count" className="p-care__count" aria-live="polite">
+          <h2 id="care-count" ref={listTop} className="p-care__count" aria-live="polite">
             {loaded ? (
               <>
                 총 <b>{centers.length}</b>곳
@@ -127,7 +142,10 @@ export default function CarePage() {
           </h2>
           <label className="p-sort">
             <span className="visually-hidden">정렬</span>
-            <select value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
+            <select value={sort} onChange={(e) => {
+                setSort(e.target.value as Sort);
+                setPage(1);
+              }}>
               {Object.entries(SORTS).map(([key, name]) => (
                 <option key={key} value={key}>
                   {name}
@@ -139,7 +157,10 @@ export default function CarePage() {
         </div>
         <div className="p-kinds" role="group" aria-label="기관 종류">
           {KINDS.map(([name, key]) => (
-            <button key={name} type="button" aria-pressed={kind === key} onClick={() => setKind(key)}>
+            <button key={name} type="button" aria-pressed={kind === key} onClick={() => {
+                setKind(key);
+                setPage(1);
+              }}>
               {name}
             </button>
           ))}
@@ -150,10 +171,20 @@ export default function CarePage() {
             <CenterCard key={c.id} center={c} isSample={loaded?.isSample ?? false} />
           ))}
         </ul>
-        {centers.length > shown.length && (
-          <button type="button" className="p-more" onClick={() => setShowAll(true)}>
-            {centers.length - shown.length}곳 더 보기
-          </button>
+        {pageCount > 1 && (
+          <nav className="p-pages" aria-label="기관 목록 페이지">
+            <button type="button" aria-label="이전 페이지" disabled={current === 1} onClick={() => go(current - 1)}>
+              <BackIcon />
+            </button>
+            {pageNumbers(current, pageCount).map((n) => (
+              <button key={n} type="button" aria-current={n === current ? "page" : undefined} onClick={() => go(n)}>
+                {n}
+              </button>
+            ))}
+            <button type="button" aria-label="다음 페이지" disabled={current === pageCount} onClick={() => go(current + 1)}>
+              <ForwardIcon />
+            </button>
+          </nav>
         )}
       </section>
       {requests.length > 0 && (

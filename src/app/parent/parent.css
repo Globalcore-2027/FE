@@ -1791,3 +1791,42 @@
     padding-inline: var(--section-pad);
   }
 }
+
+@layer parts {
+  /* 돌봄 목록 페이지 번호. TDS small 버튼 크기(32~38) */
+  .p-pages {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding-block: 12px 8px;
+
+    & button {
+      display: grid;
+      place-items: center;
+      min-inline-size: 38px;
+      block-size: 38px;
+      border-radius: 10px;
+      color: var(--gray-500);
+      font: 600 0.9375rem/1 var(--font-ui);
+      font-variant-numeric: tabular-nums;
+    }
+
+    & button[aria-current="page"] {
+      background: var(--p-green-soft);
+      color: var(--p-green-deep);
+    }
+
+    & button:disabled {
+      opacity: 0.35;
+    }
+
+    & svg {
+      font-size: 1.125rem;
+    }
+  }
+
+  .p-care__count {
+    scroll-margin-block-start: 16px;
+  }
+}
