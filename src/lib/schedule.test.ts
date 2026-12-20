@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { baseMinute, careGap, resetDismissal, schoolDay, scheduleStore, setDismissal, weekStart } from "./schedule";
+import { baseMinute, careGap, monthCells, reasonTag, resetDismissal, schoolDay, scheduleStore, setDismissal, weekStart } from "./schedule";
 
 const changed = { "2026-12-16": { minute: 760, reason: "단축수업" } };
 
@@ -40,5 +40,21 @@ describe("하교 시각 직접 고치기", () => {
     setDismissal("2026-12-18", baseMinute("2026-12-18")!, "기타");
     expect(scheduleStore.get().changes["2026-12-18"]).toBeUndefined();
     expect(baseMinute("2026-12-19")).toBeNull();
+  });
+});
+
+describe("달력 전체 보기", () => {
+  it("2026년 12월은 화요일에 시작하고 빈칸까지 7의 배수로 채운다", () => {
+    const cells = monthCells(2026, 12);
+    expect(cells.slice(0, 3)).toEqual([null, null, "2026-12-01"]);
+    expect(cells.length % 7).toBe(0);
+    expect(cells.filter(Boolean)).toHaveLength(31);
+  });
+
+  it("바뀐 이유를 칸에 들어가는 짧은 말로 줄인다", () => {
+    expect(reasonTag("현장체험학습")).toBe("현장체험");
+    expect(reasonTag("교직원 연수로 단축수업")).toBe("단축");
+    expect(reasonTag("방과후 수업")).toBe("방과후");
+    expect(reasonTag("기타")).toBe("변경");
   });
 });
