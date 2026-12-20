@@ -310,40 +310,30 @@
     inset-inline: max(0px, calc(50% - var(--app-width) / 2));
     z-index: 5;
     display: flex;
-    padding: 10px 14px max(14px, env(safe-area-inset-bottom));
+    padding: 8px 8px max(10px, env(safe-area-inset-bottom));
+    border-block-start: 1px solid var(--gray-100);
     background: var(--white);
-    box-shadow: 0 -4px 24px rgb(20 77 43 / 7%);
 
     & a {
       display: grid;
       flex: 1;
       justify-items: center;
-      gap: 4px;
-      color: var(--gray-500);
-      font: 700 0.75rem/1.27 var(--font-ui);
+      gap: 2px;
+      min-block-size: 52px;
+      color: var(--gray-400);
+      font: 600 0.6875rem/1.27 var(--font-ui);
     }
 
     & a[aria-current] {
-      color: var(--gray-600);
+      color: var(--gray-900);
     }
   }
 
   .p-tabs__icon {
     display: grid;
     place-items: center;
-    inline-size: 52px;
     block-size: 30px;
-    color: var(--gray-400);
     font-size: 1.5rem;
-
-    [aria-current] > & {
-      block-size: 52px;
-      margin-block-start: -32px;
-      border-radius: 50%;
-      background: var(--p-green);
-      outline: 6px solid var(--white);
-      color: var(--white);
-    }
   }
 
   /* ---------- 목록 ---------- */
@@ -821,7 +811,7 @@
     position: relative;
     display: block;
     aspect-ratio: 16 / 7;
-    background: var(--p-card);
+    background: var(--gray-100);
 
     & img {
       inline-size: 100%;
@@ -965,7 +955,7 @@
       min-block-size: 40px;
       padding-inline: 16px;
       border-radius: 10px;
-      background: var(--gray-100);
+      background: var(--white);
       color: var(--gray-600);
       font: var(--text-list);
     }
@@ -994,7 +984,7 @@
     min-block-size: 132px;
     margin: calc(-1 * max(48px, env(safe-area-inset-top) + 16px)) calc(-1 * var(--gutter)) 0;
     padding: 0 var(--gutter) 16px;
-    background: var(--p-card);
+    background: var(--p-green-soft);
 
     & .p-tag {
       background: var(--white);
