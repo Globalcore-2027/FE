@@ -113,3 +113,23 @@ export const EraseIcon = () => (
     <path d="m18 9-6 6M12 9l6 6" />
   </Icon>
 );
+
+export const ClockIcon = () => (
+  <Icon width={2}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 7v5l3 2" />
+  </Icon>
+);
+
+export const PinIcon = () => (
+  <Icon width={2}>
+    <path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" />
+    <circle cx="12" cy="9.5" r="2.5" />
+  </Icon>
+);
+
+export const DownIcon = () => (
+  <Icon width={2.4}>
+    <path d="m6 9 6 6 6-6" />
+  </Icon>
+);
