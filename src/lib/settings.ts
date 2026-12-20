@@ -9,6 +9,8 @@ export const settingsStore = createStore("saferoute-settings", {
   arrivalAlert: true,
   promiseText: "주말에 도서관 가기",
   promiseGoal: 200,
+  /** 동네 보상을 골랐으면 그 보상 id. 비었으면 가족끼리 정한 약속이다 */
+  promiseRewardId: "",
 });
 
 export const toPhone = (text: string) => text.replace(/[^\d+]/g, "");

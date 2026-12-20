@@ -26,6 +26,8 @@ export const DISTRICT = "성북구";
 
 export const START = "school";
 export const GOAL = "home";
+/** 돌봄기관까지의 거리를 잴 때 쓰는 학교와 집 */
+export const CARE_PLACES = { school: SPOTS.find((s) => s.code === START)!, home: SPOTS.find((s) => s.code === GOAL)! };
 export const MIN_SPOTS = 3;
 export const MAX_SPOTS = 6;
 

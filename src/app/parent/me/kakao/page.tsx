@@ -11,7 +11,7 @@ import { useStore } from "@/lib/useStore";
 
 const RESULT: Record<string, string> = {
   cancel: "카카오톡 연결을 취소했어요.",
-  scope: "메시지와 친구 목록에 모두 동의해야 알림을 보낼 수 있어요.",
+  scope: "카카오톡 메시지 전송에 동의해야 알림을 보낼 수 있어요.",
   fail: "카카오톡에 연결하지 못했어요. 다시 해 주세요.",
 };
 
@@ -19,12 +19,16 @@ const CANNOT_SAVE = "이 브라우저에 저장할 수 없어요. 일반 창에�
 
 type Link = { state: "LOADING" | "OFF" | "LOGIN" } | { state: "ERROR"; message: string } | { state: "ON"; friends: KakaoFriend[] };
 
-async function readLink(): Promise<Link> {
+async function readLink(justConnected: boolean): Promise<Link> {
   const res = await getFriends();
   if (res.ok) {
-    // 다른 카카오 계정으로 바꿔 연결했으면 예전 계정에서 고른 친구는 지운다
     const { friend } = kakaoStore.get();
-    if (friend && !res.data.friends.some((f) => f.uuid === friend.uuid)) kakaoStore.set({ friend: null });
+    const listed = friend && res.data.friends.some((f) => f.uuid === friend.uuid);
+    // 방금 다시 연결했으면 다른 계정일 수 있어 받을 사람을 새로 고르게 한다. 나에게 보내기는 계정마다 받는 곳이 다르다
+    if (friend && justConnected) kakaoStore.set({ friend: null });
+    // 친구 목록을 읽지 못했을 때(limited)는 고른 친구를 지우지 않고 그대로 보여 준다
+    else if (friend && !listed && !res.data.limited) kakaoStore.set({ friend: null });
+    else if (friend && !listed) return { state: "ON", friends: [...res.data.friends, friend] };
     return { state: "ON", friends: res.data.friends };
   }
   if (res.status === 503) return { state: "OFF" };
@@ -41,8 +45,12 @@ function KakaoSettings() {
   const [note, setNote] = useState("");
   const [sending, setSending] = useState(false);
 
-  const load = useCallback(() => readLink().then(setLink), []);
-  useEffect(() => void load(), [load]);
+  const load = useCallback((justConnected = false) => readLink(justConnected).then(setLink), []);
+  useEffect(() => {
+    void load(result === "ok");
+    // 새로고침할 때마다 받을 사람이 지워지지 않게 결과 표시를 주소에서 뺀다
+    if (result === "ok") window.history.replaceState(null, "", "/parent/me/kakao");
+  }, [load, result]);
 
   function choose(next: KakaoFriend) {
     // 고르기 전에 이미 일어난 일은 보호자가 화면에서 보고 있으니 보내지 않는다
@@ -57,7 +65,7 @@ function KakaoSettings() {
     const res = await postAlert("TEST", friend.uuid);
     setSending(false);
     setNote(res.ok ? `${friend.name}님에게 보냈어요. 카카오톡을 확인해 주세요.` : res.message);
-    if (!res.ok && res.status === 401) void load();
+    if (!res.ok && res.status === 401) void load(false);
   }
 
   async function leave() {
@@ -99,7 +107,7 @@ function KakaoSettings() {
           <p className="p-notice" role="alert">
             {link.message}
           </p>
-          <button type="button" className="p-button is-bottom" onClick={() => void load()}>
+          <button type="button" className="p-button is-bottom" onClick={() => void load(false)}>
             다시 확인하기
           </button>
         </>
@@ -123,13 +131,11 @@ function KakaoSettings() {
                 <b>{friend?.uuid === f.uuid ? "받아요" : "고르기"}</b>
               </label>
             ))}
-            {link.friends.length === 0 && (
-              <p className="p-desc">
-                받을 수 있는 친구가 아직 없어요.
-                <br />
-                받을 사람도 여기서 카카오톡을 한 번 연결해야 해요.
-              </p>
-            )}
+            <p className="p-desc">
+              나에게 보내기는 지금 연결한 카카오 계정의
+              <br />
+              나와의 채팅으로 와요. 보호자 계정으로 연결해 주세요.
+            </p>
           </fieldset>
           <div className="p-form is-outlined">
             <label>
