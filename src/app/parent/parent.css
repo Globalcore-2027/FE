@@ -458,6 +458,11 @@
     background: var(--gray-100);
   }
 
+  /* 전역 이미지 규칙(최대 폭 100%)이 지도 안 타일과 선을 줄이지 않게 한다 */
+  .p-kmap :is(img, svg) {
+    max-inline-size: none;
+  }
+
   .p-kmap__spot {
     display: block;
     inline-size: 14px;
