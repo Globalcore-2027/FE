@@ -1385,15 +1385,46 @@
    ListRow는 카드가 아니다. 모서리 0, 좌우 24, 위아래 12, 두 줄 높이 67.
    그래서 목록과 상태 묶음은 화면 폭 전체의 흰 띠로 두고, 회색 바탕은 묶음 사이 간격으로만 보인다. */
 @layer parts {
-  /* 제목(ListHeader)과 목록을 한 흰 영역에 둔다. 회색은 영역 사이 간격으로만 보인다 */
+  /* 제목(ListHeader)과 목록을 둥근 흰 카드 하나에 둔다. 카드는 화면 끝에서 16 들이고 모서리 20, 안쪽 20.
+     줄(ListRow)은 카드 안에서 모서리 없이 12 20으로 둔다 */
+  .p-page:not(.is-sub) {
+    --section-inset: 16px;
+    --section-pad: 20px;
+    /* 카드 사이는 12로 촘촘하게 */
+    gap: 12px;
+  }
+
   .p-page:not(.is-sub) > section:has(> :is(.p-list, .p-card-list, .p-form, .p-week, .p-centers, .p-next)),
-  .p-page:not(.is-sub) > :is(.p-week, .p-form, .p-list) {
-    margin-inline: calc(-1 * var(--gutter));
-    padding: 20px var(--gutter) 8px;
+  .p-page:not(.is-sub) > :is(.p-week, .p-form, .p-list),
+  .p-page:not(.is-sub) > .p-hero {
+    margin-inline: calc(var(--section-inset) - var(--gutter));
+    padding: var(--section-pad) var(--section-pad) 8px;
+    border-radius: var(--radius-hero);
     background: var(--white);
   }
 
-  .p-page:not(.is-sub) > section > :is(.p-list, .p-card-list, .p-form, .p-centers, .p-next),
+  .p-page:not(.is-sub) > .p-hero {
+    padding-block-end: var(--section-pad);
+  }
+
+  .p-page:not(.is-sub) > section > :is(.p-list, .p-card-list, .p-form, .p-centers, .p-next) {
+    margin-inline: calc(-1 * var(--section-pad));
+    border-radius: 0;
+  }
+
+  .p-page:not(.is-sub) > section :is(.p-row, .p-step, .p-card-list > li, .p-form > :is(label, a), .p-next, .p-centers li > a) {
+    padding-inline: var(--section-pad);
+  }
+
+  .p-page:not(.is-sub) .p-step:not(:last-child)::before {
+    inset-inline-start: calc(var(--section-pad) + 11px);
+  }
+
+  /* 카드 아래쪽 줄이 모서리 밖으로 나가지 않게 한다 */
+  .p-page:not(.is-sub) > section:has(> :is(.p-list, .p-card-list, .p-form, .p-centers, .p-next)) {
+    overflow: hidden;
+  }
+
   .p-page.is-sub :is(.p-form, .p-card-list, .p-sheet__options) {
     margin-inline: calc(-1 * var(--gutter));
     border-radius: 0;
@@ -1500,11 +1531,6 @@
 
   .p-sort select {
     background: var(--gray-100);
-  }
-
-  /* 상태 카드는 카드로 둔다(모서리 20, 안쪽 20) */
-  .p-page:not(.is-sub) .p-hero {
-    padding: 20px;
   }
 
   .p-form.is-outlined {
@@ -1756,5 +1782,12 @@
 
   [aria-pressed="true"] > .p-rewards__text strong {
     color: var(--p-green-deep);
+  }
+}
+
+@layer parts {
+  .p-page:not(.is-sub) > section .p-kinds {
+    margin-inline: calc(-1 * var(--section-pad));
+    padding-inline: var(--section-pad);
   }
 }
