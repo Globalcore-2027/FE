@@ -1835,3 +1835,34 @@
     scroll-margin-block-start: 16px;
   }
 }
+
+@layer parts {
+  /* 하교 시각 줄을 눌러 고친다 */
+  .p-row--edit {
+    inline-size: 100%;
+    text-align: start;
+
+    & > svg {
+      flex: none;
+      margin-inline-start: -4px;
+      color: var(--gray-400);
+      font-size: 1rem;
+    }
+
+    &:active {
+      background: var(--gray-opacity-100);
+    }
+  }
+
+  .p-sheet .p-lines {
+    margin-block-end: 16px;
+  }
+
+  .p-sheet__label {
+    margin-block: 4px 0;
+  }
+
+  .p-sheet .p-done__actions {
+    margin-block-start: 16px;
+  }
+}
