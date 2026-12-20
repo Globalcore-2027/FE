@@ -44,11 +44,15 @@ export interface KakaoPlace {
 /** 이름에서 띄어쓰기와 괄호를 빼서 공공데이터와 카카오맵의 같은 곳을 맞춘다 */
 const keyOf = (name: string) => name.replace(/\s|\(.*?\)/g, "");
 
+/** 이름이 달라도 이만큼 가깝고 종류가 같으면 같은 곳으로 본다. 두 자료의 좌표는 수십 m 어긋난다 */
+const SAME_PLACE_M = 120;
+const kindOf = (text: string) => (text.includes("키움") ? "키움" : text.includes("지역아동") ? "지역아동" : text.includes("다함께") ? "다함께" : "기타");
+
 /** 카카오맵의 기관을 기준으로 두고, 공공데이터에 같은 곳이 있으면 운영 시간과 정원을 붙인다 */
 export function withPlaces(centers: CareCenter[], places: KakaoPlace[]): CareCenter[] {
   const used = new Set<string>();
   const fromMap = places.map((p): CareCenter => {
-    const known = centers.find((c) => keyOf(c.name) === keyOf(p.name));
+    const known = centers.find((c) => !used.has(c.id) && (keyOf(c.name) === keyOf(p.name) || (distanceM(c, p) <= SAME_PLACE_M && kindOf(c.name + c.kind) === kindOf(p.name + p.kind))));
     if (known) {
       used.add(known.id);
       return { ...known, phone: p.phone || known.phone, address: p.address || known.address, placeUrl: p.url };
