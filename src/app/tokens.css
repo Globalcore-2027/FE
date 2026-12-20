@@ -44,9 +44,9 @@
   --text-sub: 500 0.8125rem/1.45 var(--font-ui);
   --text-chip: 700 0.75rem/1.5 var(--font-ui);
 
-  --gutter: 20px;
-  --radius-hero: 28px;
-  --radius-list: 24px;
+  --gutter: 24px;
+  --radius-hero: 20px;
+  --radius-list: 0px;
   --radius-card: 16px;
   --radius-full: 999px;
   --app-width: 440px;
