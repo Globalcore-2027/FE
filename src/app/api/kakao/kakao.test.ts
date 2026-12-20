@@ -72,7 +72,7 @@ it("키가 없으면 503, 연결하지 않았으면 401로 알린다", async () 
 it("친구의 이름과 보낼 때 쓸 값만 돌려준다", async () => {
   const cookie = cookiesOf(await connect());
   kakao.mockResolvedValueOnce(json({ elements: [{ uuid: "u1", profile_nickname: "보호자", id: 1234 }] }));
-  expect(await (await friends(get("/api/kakao/friends", cookie))).json()).toEqual({ friends: [SELF, { uuid: "u1", name: "보호자" }] });
+  expect(await (await friends(get("/api/kakao/friends", cookie))).json()).toEqual({ friends: [SELF, { uuid: "u1", name: "보호자" }], limited: false });
 });
 
 it("친구 목록 권한이 없으면 나에게 보내기만 돌려준다", async () => {
@@ -80,7 +80,13 @@ it("친구 목록 권한이 없으면 나에게 보내기만 돌려준다", asyn
   kakao.mockResolvedValueOnce(json({ code: -5 }, 403));
   const res = await friends(get("/api/kakao/friends", cookie));
   expect(res.status).toBe(200);
-  expect(await res.json()).toEqual({ friends: [SELF] });
+  expect(await res.json()).toEqual({ friends: [SELF], limited: true });
+});
+
+it("권한 부재가 아닌 거절(앱 정지 등)은 나에게 보내기로 덮지 않고 실패로 알린다", async () => {
+  const cookie = cookiesOf(await connect());
+  kakao.mockResolvedValueOnce(json({ code: -12 }, 403));
+  expect((await friends(get("/api/kakao/friends", cookie))).status).toBe(502);
 });
 
 it("메시지에만 동의해도 연결한다", async () => {
