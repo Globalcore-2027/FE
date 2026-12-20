@@ -11,7 +11,7 @@ import { useStore } from "@/lib/useStore";
 
 const RESULT: Record<string, string> = {
   cancel: "카카오톡 연결을 취소했어요.",
-  scope: "메시지와 친구 목록에 모두 동의해야 알림을 보낼 수 있어요.",
+  scope: "카카오톡 메시지 전송에 동의해야 알림을 보낼 수 있어요.",
   fail: "카카오톡에 연결하지 못했어요. 다시 해 주세요.",
 };
 
@@ -123,13 +123,11 @@ function KakaoSettings() {
                 <b>{friend?.uuid === f.uuid ? "받아요" : "고르기"}</b>
               </label>
             ))}
-            {link.friends.length === 0 && (
-              <p className="p-desc">
-                받을 수 있는 친구가 아직 없어요.
-                <br />
-                받을 사람도 여기서 카카오톡을 한 번 연결해야 해요.
-              </p>
-            )}
+            <p className="p-desc">
+              나에게 보내기는 지금 연결한 카카오 계정의
+              <br />
+              나와의 채팅으로 와요. 보호자 계정으로 연결해 주세요.
+            </p>
           </fieldset>
           <div className="p-form is-outlined">
             <label>
